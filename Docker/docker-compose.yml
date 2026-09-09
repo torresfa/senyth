@@ -1,0 +1,17 @@
+  version: '3.8'
+
+  services:
+    oracle19c:
+      image: container-registry.oracle.com/database/enterprise:19.3.0.0
+      container_name: oracle19c
+      environment:
+        - ORACLE_PWD=123456
+        - ORACLE_SID=SENYTH
+      ports:
+        - "1521:1521" # Porta padrão de conexão do banco
+        - "5500:5500" # Porta do Oracle Enterprise Manager (OEM) Express
+      volumes:
+        - oracle-data:/opt/oracle/oradata
+
+  volumes:
+    oracle-data:
