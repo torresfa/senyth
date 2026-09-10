@@ -15,7 +15,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Backend", policy =>
-        policy.WithOrigins("<http://localhost:5195>")
+        policy.WithOrigins("<http://localhost:5067>")
             .AllowAnyHeader()
             .AllowAnyMethod());
 });

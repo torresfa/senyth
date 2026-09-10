@@ -8,6 +8,8 @@ namespace senyth.Data
         public AppDbContext(DbContextOptions<AppDbContext> options) : base (options)
         {
         }
-        public DbSet<Cadastro> CadastroDB { get; set; }
+        public DbSet<Cliente> ClienteDB { get; set; }
+        public DbSet<Servico> ServicoDB { get; set; }
+        public DbSet<Os> OsDB { get; set; }
     }
 }
