@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using senyth.Data;
@@ -7,6 +8,7 @@ namespace senyth.Controllers
 
 {
     [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
     public class OsController : ControllerBase
     {

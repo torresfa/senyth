@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Senyth | Gestão de serviços</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="loading-auth">
+  <section class="login-screen" id="login-screen" aria-labelledby="login-title">
+    <form class="login-card" id="login-form">
+      <a class="brand" href="/"><span>◒</span> senyth</a>
+      <div><p class="eyebrow">ÁREA RESTRITA</p><h1 id="login-title">Acesse sua conta</h1><p>Entre para acessar o painel de gestão.</p></div>
+      <label>E-mail<input name="email" type="email" required autocomplete="email" placeholder="nome@empresa.com" /></label>
+      <label>Senha<input name="password" type="password" required autocomplete="current-password" placeholder="Sua senha" /></label>
+      <p class="login-error" id="login-error" hidden></p>
+      <button class="button primary" type="submit">Entrar no painel</button>
+    </form>
+  </section>
+  <div id="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#inicio"><span>◒</span> senyth</a>
+    <nav aria-label="Navegação principal">
+      <a class="nav-link active" href="#inicio" data-page="inicio">Visão geral</a>
+      <a class="nav-link" href="#clientes" data-page="clientes">Clientes</a>
+      <a class="nav-link" href="#servicos" data-page="servicos">Serviços</a>
+      <a class="nav-link" href="#ordens" data-page="ordens">Ordens de serviço</a>
+    </nav><div class="user-menu"><span id="current-user"></span><button class="text-button" id="logout-button">Sair</button></div>
+  </header>
+
+  <main class="container">
+    <section class="page active" id="inicio">
+      <div class="heading"><div><p class="eyebrow">PAINEL</p><h1>Olá! Veja como está sua operação.</h1></div><button class="button primary" data-go="ordens">+ Nova ordem</button></div>
+      <div class="cards">
+        <article class="metric"><span>Clientes cadastrados</span><strong id="client-count">—</strong></article>
+        <article class="metric"><span>Serviços disponíveis</span><strong id="service-count">—</strong></article>
+        <article class="metric"><span>Ordens registradas</span><strong id="order-count">—</strong></article>
+      </div>
+      <section class="panel"><div class="panel-title"><h2>Últimas ordens de serviço</h2><button class="text-button" data-go="ordens">Ver todas</button></div><div id="recent-orders" class="empty">Carregando dados…</div></section>
+    </section>
+
+    <section class="page" id="clientes">
+      <div class="heading"><div><p class="eyebrow">CADASTRO</p><h1>Clientes</h1><p>Gerencie os contatos da sua base.</p></div></div>
+      <div class="two-columns">
+        <section class="panel form-panel"><h2 id="cliente-form-title">Novo cliente</h2>
+          <form id="cliente-form" data-resource="Cliente">
+            <input type="hidden" name="id" />
+            <label>Nome<input name="nome" required placeholder="Nome completo" /></label>
+            <label>CPF<input name="cpf" required placeholder="000.000.000-00" /></label>
+            <label>E-mail<input name="email" type="email" required placeholder="nome@empresa.com" /></label>
+            <label>Celular<input name="celular" required placeholder="(00) 00000-0000" /></label>
+            <div class="actions"><button class="button primary" type="submit">Salvar cliente</button><button class="button ghost cancel-edit" type="button" hidden>Cancelar</button></div>
+          </form>
+        </section>
+        <section class="panel list-panel"><div class="panel-title"><h2>Base de clientes</h2><span id="cliente-total" class="badge"></span></div><div id="cliente-list" class="record-list"></div></section>
+      </div>
+    </section>
+
+    <section class="page" id="servicos">
+      <div class="heading"><div><p class="eyebrow">CATÁLOGO</p><h1>Serviços</h1><p>Cadastre o que sua empresa oferece.</p></div></div>
+      <div class="two-columns">
+        <section class="panel form-panel"><h2 id="servico-form-title">Novo serviço</h2>
+          <form id="servico-form" data-resource="Servico">
+            <input type="hidden" name="id" />
+            <label>Nome<input name="nome" required placeholder="Ex.: Manutenção preventiva" /></label>
+            <label>Descrição<textarea name="descricao" required placeholder="Descreva o serviço"></textarea></label>
+            <label>Valor (R$)<input name="valor" type="number" min="0" step="1" required placeholder="0" /></label>
+            <div class="actions"><button class="button primary" type="submit">Salvar serviço</button><button class="button ghost cancel-edit" type="button" hidden>Cancelar</button></div>
+          </form>
+        </section>
+        <section class="panel list-panel"><div class="panel-title"><h2>Serviços cadastrados</h2><span id="servico-total" class="badge"></span></div><div id="servico-list" class="record-list"></div></section>
+      </div>
+    </section>
+
+    <section class="page" id="ordens">
+      <div class="heading"><div><p class="eyebrow">ATENDIMENTO</p><h1>Ordens de serviço</h1><p>Registre e acompanhe os atendimentos.</p></div></div>
+      <div class="two-columns">
+        <section class="panel form-panel"><h2 id="os-form-title">Nova ordem</h2>
+          <form id="os-form" data-resource="Os">
+            <input type="hidden" name="id" />
+            <label>Cliente<select name="idCliente" id="os-cliente" required><option value="">Selecione um cliente</option></select></label>
+            <label>Serviço<select name="idServico" id="os-servico" required><option value="">Selecione um serviço</option></select></label>
+            <label>Prazo (dias)<input name="prazo" type="number" min="0" required placeholder="Ex.: 7" /></label>
+            <label>Relato<textarea name="relato" required placeholder="Descreva a necessidade do cliente"></textarea></label>
+            <div class="actions"><button class="button primary" type="submit">Salvar ordem</button><button class="button ghost cancel-edit" type="button" hidden>Cancelar</button></div>
+          </form>
+        </section>
+        <section class="panel list-panel"><div class="panel-title"><h2>Ordens registradas</h2><span id="os-total" class="badge"></span></div><div id="os-list" class="record-list"></div></section>
+      </div>
+    </section>
+  </main>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
