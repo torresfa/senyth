@@ -124,6 +124,32 @@ namespace senyth.Migrations
                     b.ToTable("ServicoDB");
                 });
 
+            modelBuilder.Entity("senyth.Models.Usuario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Email")
+                        .HasColumnType("NVARCHAR2(450)");
+
+                    b.Property<int>("Nivel")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("SenhaHash")
+                        .HasColumnType("NVARCHAR2(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
+                    b.ToTable("UsuarioDB");
+                });
+
             modelBuilder.Entity("senyth.Models.OsImagem", b =>
                 {
                     b.HasOne("senyth.Models.Os", "Os")
