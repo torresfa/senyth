@@ -82,6 +82,8 @@
             <label>Serviço<select name="idServico" id="os-servico" required><option value="">Selecione um serviço</option></select></label>
             <label>Prazo (dias)<input name="prazo" type="number" min="0" required placeholder="Ex.: 7" /></label>
             <label>Relato<textarea name="relato" required placeholder="Descreva a necessidade do cliente"></textarea></label>
+            <label>Fotos da condição atual <span class="field-hint">Até 5 imagens · JPG, PNG ou WEBP</span><input name="imagens" id="os-imagens" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
+            <div class="image-preview" id="image-preview"></div>
             <div class="actions"><button class="button primary" type="submit">Salvar ordem</button><button class="button ghost cancel-edit" type="button" hidden>Cancelar</button></div>
           </form>
         </section>

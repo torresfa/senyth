@@ -71,6 +71,27 @@ namespace senyth.Migrations
                     b.ToTable("OsDB");
                 });
 
+            modelBuilder.Entity("senyth.Models.OsImagem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("IdOs")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("Url")
+                        .HasColumnType("NVARCHAR2(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdOs");
+
+                    b.ToTable("OsImagemDB");
+                });
+
             modelBuilder.Entity("senyth.Models.Servico", b =>
                 {
                     b.Property<int>("Id")
@@ -91,6 +112,22 @@ namespace senyth.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ServicoDB");
+                });
+
+            modelBuilder.Entity("senyth.Models.OsImagem", b =>
+                {
+                    b.HasOne("senyth.Models.Os", "Os")
+                        .WithMany("Imagens")
+                        .HasForeignKey("IdOs")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Os");
+                });
+
+            modelBuilder.Entity("senyth.Models.Os", b =>
+                {
+                    b.Navigation("Imagens");
                 });
 #pragma warning restore 612, 618
         }

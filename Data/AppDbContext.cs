@@ -11,5 +11,15 @@ namespace senyth.Data
         public DbSet<Cliente> ClienteDB { get; set; }
         public DbSet<Servico> ServicoDB { get; set; }
         public DbSet<Os> OsDB { get; set; }
+        public DbSet<OsImagem> OsImagemDB { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<OsImagem>()
+                .HasOne(imagem => imagem.Os)
+                .WithMany(os => os.Imagens)
+                .HasForeignKey(imagem => imagem.IdOs)
+                .OnDelete(DeleteBehavior.Cascade);
+        }
     }
 }

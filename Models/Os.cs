@@ -7,4 +7,5 @@ public class Os
     public string Relato { get; set; }
     public int IdServico { get; set; }
     public int Prazo { get; set; }
+    public List<OsImagem> Imagens { get; set; } = [];
 }
