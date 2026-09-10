@@ -9,7 +9,7 @@
 <body class="loading-auth">
   <section class="login-screen" id="login-screen" aria-labelledby="login-title">
     <form class="login-card" id="login-form">
-      <a class="brand" href="/"><span>◒</span> senyth</a>
+      <a class="brand brand-login" href="/" aria-label="Senyth"><span class="logo-mark" aria-hidden="true"></span><span>Senyth</span></a>
       <div><p class="eyebrow">ÁREA RESTRITA</p><h1 id="login-title">Acesse sua conta</h1><p>Entre para acessar o painel de gestão.</p></div>
       <label>E-mail<input name="email" type="email" required autocomplete="email" placeholder="nome@empresa.com" /></label>
       <label>Senha<input name="password" type="password" required autocomplete="current-password" placeholder="Sua senha" /></label>
@@ -19,13 +19,13 @@
   </section>
   <div id="app-shell">
   <header class="topbar">
-    <a class="brand" href="#inicio"><span>◒</span> senyth</a>
+    <a class="brand" href="#inicio" aria-label="Senyth - Visão geral"><span class="logo-mark" aria-hidden="true"></span><span>Senyth</span></a>
     <nav aria-label="Navegação principal">
       <a class="nav-link active" href="#inicio" data-page="inicio">Visão geral</a>
       <a class="nav-link" href="#clientes" data-page="clientes">Clientes</a>
       <a class="nav-link" href="#servicos" data-page="servicos">Serviços</a>
       <a class="nav-link" href="#ordens" data-page="ordens">Ordens de serviço</a>
-    </nav><div class="user-menu"><span id="current-user"></span><button class="text-button" id="logout-button">Sair</button></div>
+    </nav><div class="user-menu"><span id="current-user"></span><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Ativar modo escuro" title="Alternar tema"><span aria-hidden="true">◐</span></button><button class="text-button" id="logout-button">Sair</button></div>
   </header>
 
   <main class="container">
@@ -36,6 +36,10 @@
         <article class="metric"><span>Serviços disponíveis</span><strong id="service-count">—</strong></article>
         <article class="metric"><span>Ordens registradas</span><strong id="order-count">—</strong></article>
       </div>
+      <section class="panel status-chart-panel" aria-labelledby="status-chart-title">
+        <div class="panel-title"><div><p class="eyebrow">ACOMPANHAMENTO</p><h2 id="status-chart-title">Ordens por status</h2></div><span id="status-chart-total" class="badge"></span></div>
+        <div id="status-chart" class="status-chart" role="img" aria-label="Gráfico com a quantidade de ordens por status"></div>
+      </section>
       <section class="panel"><div class="panel-title"><h2>Últimas ordens de serviço</h2><button class="text-button" data-go="ordens">Ver todas</button></div><div id="recent-orders" class="empty">Carregando dados…</div></section>
     </section>
 
@@ -80,6 +84,7 @@
             <input type="hidden" name="id" />
             <label>Cliente<select name="idCliente" id="os-cliente" required><option value="">Selecione um cliente</option></select></label>
             <label>Serviço<select name="idServico" id="os-servico" required><option value="">Selecione um serviço</option></select></label>
+            <label>Status<select name="status" required><option value="Aberto">Aberto</option><option value="Pendente">Pendente</option><option value="Concluído">Concluído</option></select><span class="field-hint">Ao concluir, o sistema registra automaticamente usuário e data/hora.</span></label>
             <label>Prazo (dias)<input name="prazo" type="number" min="0" required placeholder="Ex.: 7" /></label>
             <label>Relato<textarea name="relato" required placeholder="Descreva a necessidade do cliente"></textarea></label>
             <label>Fotos da condição atual <span class="field-hint">Até 5 imagens · JPG, PNG ou WEBP</span><input name="imagens" id="os-imagens" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
