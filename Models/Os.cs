@@ -7,5 +7,8 @@ public class Os
     public string Relato { get; set; }
     public int IdServico { get; set; }
     public int Prazo { get; set; }
+    public string Status { get; set; } = "Aberto";
+    public string UsuarioFinalizacao { get; set; }
+    public DateTime? DataFinalizacao { get; set; }
     public List<OsImagem> Imagens { get; set; } = [];
 }

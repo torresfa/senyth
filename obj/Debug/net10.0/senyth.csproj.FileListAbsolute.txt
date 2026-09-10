@@ -142,6 +142,6 @@
 /Users/jr/Repo/senyth/bin/Debug/net10.0/runtimes/win/lib/net9.0/System.Windows.Extensions.dll
 /Users/jr/Repo/senyth/obj/Debug/net10.0/senyth.sourcelink.json
 /Users/jr/Repo/senyth/bin/Debug/net10.0/senyth.staticwebassets.runtime.json
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-64vvtdfjl2-64vvtdfjl2.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-px53dz9o6o-px53dz9o6o.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-zsgtz67tiu-zsgtz67tiu.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-zar7isykwr-zar7isykwr.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-55xz548z4q-55xz548z4q.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-8eg1cy1pwj-8eg1cy1pwj.gz

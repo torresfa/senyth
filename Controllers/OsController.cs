@@ -16,6 +16,7 @@ namespace senyth.Controllers
         private readonly IWebHostEnvironment _environment;
         private const int MaxImagensPorOs = 5;
         private static readonly string[] ExtensoesPermitidas = [".jpg", ".jpeg", ".png", ".webp"];
+        private static readonly string[] StatusPermitidos = ["Aberto", "Pendente", "Concluído"];
 
         public OsController(AppDbContext appDbContext, IWebHostEnvironment environment)
         {
@@ -25,6 +26,7 @@ namespace senyth.Controllers
         [HttpPost]
         public async Task<IActionResult> AddOs(Os os)
         {
+            AtualizarStatusEFinalizacao(os, os.Status);
             _appDbContext.OsDB.Add(os);
             await _appDbContext.SaveChangesAsync();
             return Ok (os);
@@ -56,10 +58,49 @@ namespace senyth.Controllers
             {
                 return NotFound("Os não encontrado");
             }
-            
-            _appDbContext.Entry(OsExistente).CurrentValues.SetValues(osAtualizado);
+
+            var statusAnterior = OsExistente.Status;
+            var usuarioFinalizacaoAnterior = OsExistente.UsuarioFinalizacao;
+            var dataFinalizacaoAnterior = OsExistente.DataFinalizacao;
+            // O identificador vem da rota e nunca deve ser alterado pelo corpo da requisição.
+            OsExistente.IdCliente = osAtualizado.IdCliente;
+            OsExistente.IdServico = osAtualizado.IdServico;
+            OsExistente.Relato = osAtualizado.Relato;
+            OsExistente.Prazo = osAtualizado.Prazo;
+            OsExistente.Status = StatusPermitidos.Contains(osAtualizado.Status) ? osAtualizado.Status : "Aberto";
+            if (OsExistente.Status == "Concluído" && statusAnterior != "Concluído")
+                RegistrarFinalizacao(OsExistente);
+            else if (OsExistente.Status == "Concluído")
+            {
+                OsExistente.UsuarioFinalizacao = usuarioFinalizacaoAnterior;
+                OsExistente.DataFinalizacao = dataFinalizacaoAnterior;
+            }
+            else
+            {
+                OsExistente.UsuarioFinalizacao = null;
+                OsExistente.DataFinalizacao = null;
+            }
             await _appDbContext.SaveChangesAsync();
             return StatusCode(201, OsExistente);
+        }
+
+        private void AtualizarStatusEFinalizacao(Os os, string status)
+        {
+            os.Status = StatusPermitidos.Contains(status) ? status : "Aberto";
+            if (os.Status == "Concluído")
+            {
+                RegistrarFinalizacao(os);
+                return;
+            }
+
+            os.UsuarioFinalizacao = null;
+            os.DataFinalizacao = null;
+        }
+
+        private void RegistrarFinalizacao(Os os)
+        {
+            os.UsuarioFinalizacao = User.Identity?.Name ?? "Usuário não identificado";
+            os.DataFinalizacao = DateTime.UtcNow;
         }
 
         [HttpPost("{id}/imagens")]
@@ -90,7 +131,7 @@ namespace senyth.Controllers
             }
 
             await _appDbContext.SaveChangesAsync();
-            return Ok(os.Imagens);
+            return Ok(os.Imagens.Select(imagem => new { imagem.Id, imagem.IdOs, imagem.Url }));
         }
     }
 }
