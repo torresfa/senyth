@@ -41,5 +41,20 @@ namespace senyth.Controllers
                 return Ok(Cliente);
             }
         }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateCliente(int id, [FromBody] Cliente clienteAtualizado)
+        {
+            var ClienteExistente = await _appDbContext.ClienteDB.FindAsync(id);
+            if (ClienteExistente == null)
+            {
+                return NotFound("Cliente não encontrado");
+            }
+            
+            _appDbContext.Entry(ClienteExistente).CurrentValues.SetValues(clienteAtualizado);
+            await _appDbContext.SaveChangesAsync();
+            return StatusCode(201, ClienteExistente);
+        }
+        
     }
 }
