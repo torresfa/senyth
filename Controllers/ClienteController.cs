@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using senyth.Data;
 using senyth.Models;
 
@@ -22,10 +23,23 @@ namespace senyth.Controllers
             return Ok (cliente);
         }
         [HttpGet]
-        public async Task<IActionResult> GetCliente(Cliente cliente)
+        public async Task<IActionResult> GetCliente()
         {
-            var Cliente = await _appDbContext.ClienteDB.FindAsync();
+            var Cliente = await _appDbContext.ClienteDB.ToListAsync();
             return Ok(Cliente);
+        }
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetCliente(int id)
+        {
+            var Cliente = await _appDbContext.ClienteDB.FindAsync(id);
+            if (Cliente == null)
+            {
+                return NotFound("Cliente não encontrado");
+            }
+            else
+            {
+                return Ok(Cliente);
+            }
         }
     }
 }
