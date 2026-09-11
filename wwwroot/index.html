@@ -7,14 +7,16 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="loading-auth">
+  <a class="skip-link" href="#inicio">Pular para o conteúdo principal</a>
   <section class="login-screen" id="login-screen" aria-labelledby="login-title">
     <form class="login-card" id="login-form">
       <a class="brand brand-login" href="/" aria-label="Senyth"><span class="logo-mark" aria-hidden="true"></span><span>Senyth</span></a>
-      <div><p class="eyebrow">ÁREA RESTRITA</p><h1 id="login-title">Acesse sua conta</h1><p>Entre para acessar o painel de gestão.</p></div>
-      <label>E-mail<input name="email" type="email" required autocomplete="email" placeholder="nome@empresa.com" /></label>
-      <label>Senha<input name="password" type="password" required autocomplete="current-password" placeholder="Sua senha" /></label>
+      <div class="login-heading"><p class="eyebrow">PORTAL DE SERVIÇOS</p><h1 id="login-title">Acesse sua conta</h1><p>Entre para acompanhar clientes, serviços e ordens em um só lugar.</p></div>
+      <label for="login-email">E-mail<input id="login-email" name="email" type="email" required autocomplete="email" placeholder="nome@empresa.com" /></label>
+      <label for="login-password">Senha<input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Sua senha" /></label>
       <p class="login-error" id="login-error" hidden></p>
       <button class="button primary" type="submit">Entrar no painel</button>
+      <p class="login-footer">Acesso seguro para sua equipe de atendimento.</p>
     </form>
   </section>
   <div id="app-shell">
@@ -25,17 +27,25 @@
       <a class="nav-link" href="#clientes" data-page="clientes">Clientes</a>
       <a class="nav-link" href="#servicos" data-page="servicos">Serviços</a>
       <a class="nav-link" href="#ordens" data-page="ordens">Ordens de serviço</a>
-    </nav><div class="user-menu"><span id="current-user"></span><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Ativar modo escuro" title="Alternar tema"><span aria-hidden="true">◐</span></button><button class="text-button" id="logout-button">Sair</button></div>
+    </nav><div class="user-menu"><span id="current-user"></span><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Ativar modo escuro" title="Alternar tema"><span aria-hidden="true">Escuro</span></button><button class="text-button" id="logout-button">Sair</button></div>
   </header>
 
   <main class="container">
     <section class="page active" id="inicio">
-      <div class="heading"><div><p class="eyebrow">PAINEL</p><h1>Olá! Veja como está sua operação.</h1></div><button class="button primary" data-go="ordens">+ Nova ordem</button></div>
+      <div class="heading"><div><p class="eyebrow">VISÃO GERAL</p><h1>Olá! Veja como está sua operação.</h1><p>Um resumo rápido para você decidir o próximo passo.</p></div><button class="button primary" data-go="ordens">Nova ordem</button></div>
       <div class="cards">
         <article class="metric"><span>Clientes cadastrados</span><strong id="client-count">—</strong></article>
         <article class="metric"><span>Serviços disponíveis</span><strong id="service-count">—</strong></article>
         <article class="metric"><span>Ordens registradas</span><strong id="order-count">—</strong></article>
       </div>
+      <section class="category-section" aria-labelledby="categories-title">
+        <div class="panel-title"><div><p class="eyebrow">ACESSO RÁPIDO</p><h2 id="categories-title">Categorias</h2></div><span class="section-note">Gerencie cada etapa da operação</span></div>
+        <div class="category-grid">
+          <button class="category-card" type="button" data-go="clientes"><span class="category-index">01</span><span><strong>Clientes</strong><small>Contatos e dados da sua base</small></span><span class="category-arrow" aria-hidden="true">→</span></button>
+          <button class="category-card" type="button" data-go="servicos"><span class="category-index">02</span><span><strong>Serviços</strong><small>Catálogo e valores oferecidos</small></span><span class="category-arrow" aria-hidden="true">→</span></button>
+          <button class="category-card" type="button" data-go="ordens"><span class="category-index">03</span><span><strong>Ordens de serviço</strong><small>Acompanhamento dos atendimentos</small></span><span class="category-arrow" aria-hidden="true">→</span></button>
+        </div>
+      </section>
       <section class="panel status-chart-panel" aria-labelledby="status-chart-title">
         <div class="panel-title"><div><p class="eyebrow">ACOMPANHAMENTO</p><h2 id="status-chart-title">Ordens por status</h2></div><span id="status-chart-total" class="badge"></span></div>
         <div id="status-chart" class="status-chart" role="img" aria-label="Gráfico com a quantidade de ordens por status"></div>

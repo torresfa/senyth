@@ -8,7 +8,7 @@ function setTheme(theme) {
     const dark = theme === 'dark';
     button.setAttribute('aria-label', dark ? 'Ativar modo claro' : 'Ativar modo escuro');
     button.setAttribute('title', dark ? 'Ativar modo claro' : 'Ativar modo escuro');
-    button.querySelector('span').textContent = dark ? '☀' : '◐';
+    button.querySelector('span').textContent = dark ? 'Claro' : 'Escuro';
   }
 }
 
