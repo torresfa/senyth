@@ -132,9 +132,6 @@
 /Users/jr/Repo/senyth/bin/Debug/net10.0/runtimes/win/lib/net8.0/System.DirectoryServices.Protocols.dll
 /Users/jr/Repo/senyth/obj/Debug/net10.0/senyth.sourcelink.json
 /Users/jr/Repo/senyth/bin/Debug/net10.0/senyth.staticwebassets.runtime.json
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-zar7isykwr-zar7isykwr.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-55xz548z4q-55xz548z4q.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-8eg1cy1pwj-8eg1cy1pwj.gz
 /Users/jr/Repo/senyth/bin/Debug/net10.0/Microsoft.AspNetCore.Authentication.JwtBearer.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/Microsoft.Bcl.Cryptography.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/Microsoft.IdentityModel.Abstractions.dll
@@ -206,3 +203,6 @@
 /Users/jr/Repo/senyth/bin/Debug/net10.0/graphify-out/cost.json
 /Users/jr/Repo/senyth/bin/Debug/net10.0/graphify-out/graph.json
 /Users/jr/Repo/senyth/bin/Debug/net10.0/graphify-out/manifest.json
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-gwmxpe7ctv-gwmxpe7ctv.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-ek9cwazfsg-ek9cwazfsg.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-2k15dlol3f-2k15dlol3f.gz
