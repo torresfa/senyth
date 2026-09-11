@@ -17,6 +17,7 @@ namespace senyth.Controllers
         {
             _appDbContext = appDbContext;
         }
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> AddCliente(Cliente cliente)
         {
@@ -44,6 +45,7 @@ namespace senyth.Controllers
             }
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateCliente(int id, [FromBody] Cliente clienteAtualizado)
         {

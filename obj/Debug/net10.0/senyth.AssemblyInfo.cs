@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("senyth")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e835f6af038c99b3179e913d442221080e817974")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+74dc2a318424d7d3c29eae9ba5101d48457130dd")]
 [assembly: System.Reflection.AssemblyProductAttribute("senyth")]
 [assembly: System.Reflection.AssemblyTitleAttribute("senyth")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

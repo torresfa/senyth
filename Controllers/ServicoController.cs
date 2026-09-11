@@ -17,6 +17,7 @@ namespace senyth.Controllers
         {
             _appDbContext = appDbContext;
         }
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> AddServico(Servico servico)
         {
@@ -43,6 +44,7 @@ namespace senyth.Controllers
                 return Ok(Servico);
             }
         }
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateServico(int id, [FromBody] Servico servicoAtualizado)
         {

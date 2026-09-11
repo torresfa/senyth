@@ -1,5 +1,7 @@
-using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using senyth.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,15 +10,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddSwaggerGen();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.Events.OnRedirectToLogin = context =>
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return Task.CompletedTask;
-        };
-    });
+var jwtKey = builder.Configuration["Authentication:JwtKey"] ?? throw new InvalidOperationException("Authentication:JwtKey não configurada.");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters { ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)), ValidateIssuer = false, ValidateAudience = false, ValidateLifetime = true, ClockSkew = TimeSpan.FromMinutes(1), RoleClaimType = System.Security.Claims.ClaimTypes.Role, NameClaimType = System.Security.Claims.ClaimTypes.Name };
+});
 builder.Services.AddAuthorization();
 
 var connectionString = builder.Configuration.GetConnectionString("AppDbConnetionString");
@@ -46,5 +44,18 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+    var adminEmail = builder.Configuration["Authentication:Email"]?.Trim().ToLowerInvariant();
+    var adminPassword = builder.Configuration["Authentication:Password"];
+    if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword) && await db.UsuarioDB.FirstOrDefaultAsync(u => u.Email == adminEmail) == null)
+    {
+        db.UsuarioDB.Add(new senyth.Models.Usuario { NomeUsuario = "admin", Email = adminEmail, SenhaHash = senyth.Controllers.AuthController.HashPassword(adminPassword), Nivel = 2 });
+        await db.SaveChangesAsync();
+    }
+}
 
 app.Run();

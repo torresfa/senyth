@@ -12,6 +12,7 @@ namespace senyth.Data
         public DbSet<Servico> ServicoDB { get; set; }
         public DbSet<Os> OsDB { get; set; }
         public DbSet<OsImagem> OsImagemDB { get; set; }
+        public DbSet<Usuario> UsuarioDB { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

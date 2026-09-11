@@ -17,7 +17,7 @@ namespace senyth.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             OracleModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -133,19 +133,18 @@ namespace senyth.Migrations
                     OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Email")
-                        .HasColumnType("NVARCHAR2(450)");
+                        .HasColumnType("NVARCHAR2(2000)");
 
                     b.Property<int>("Nivel")
                         .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("NomeUsuario")
+                        .HasColumnType("NVARCHAR2(2000)");
 
                     b.Property<string>("SenhaHash")
                         .HasColumnType("NVARCHAR2(2000)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("Email")
-                        .IsUnique()
-                        .HasFilter("\"Email\" IS NOT NULL");
 
                     b.ToTable("UsuarioDB");
                 });

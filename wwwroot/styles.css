@@ -16,11 +16,13 @@ body { background:var(--background); }
 .login-screen { min-height:100svh; padding:32px 20px; background:var(--background); position:relative; overflow:hidden; }
 .login-screen::before { content:""; position:absolute; width:440px; height:440px; right:-160px; top:-190px; border:1px solid color-mix(in srgb, var(--accent) 18%, transparent); border-radius:50%; box-shadow:0 0 0 42px color-mix(in srgb, var(--accent) 4%, transparent), 0 0 0 84px color-mix(in srgb, var(--accent) 3%, transparent); }
 .login-card { position:relative; width:min(100%,460px); padding:42px; border-radius:18px; box-shadow:0 24px 70px color-mix(in srgb, var(--accent-dark) 14%, transparent); }
+.login-card[hidden] { display:none !important; }
 .login-card .brand { margin-bottom:42px; }
 .login-heading { margin-bottom:27px; }
 .login-card h1 { font-size:clamp(28px, 5vw, 36px); line-height:1.08; letter-spacing:-1px; }
 .login-card p:not(.eyebrow):not(.login-error):not(.login-footer) { max-width:35ch; margin-top:10px; }
 .login-footer { margin:24px 0 0 !important; color:var(--muted); font-size:12px; text-align:center; }
+.auth-switch { display:block; margin:18px auto 0; font-size:12px; }
 .button { min-height:44px; transition:transform .18s ease, background .18s ease, box-shadow .18s ease; }
 .button.primary { box-shadow:0 8px 18px color-mix(in srgb, var(--accent) 22%, transparent); }
 .button:hover { transform:translateY(-1px); }
@@ -66,3 +68,9 @@ body:not(.authenticated) #app-shell { display:none; }
 body.loading-auth .login-screen,
 body.authenticated .login-screen { display:none; }
 body:not(.loading-auth):not(.authenticated) .login-screen { display:grid; }
+.user-readonly .form-panel { display:none; }
+.user-readonly .two-columns { grid-template-columns:1fr; }
+.user-readonly .edit { display:none; }
+.admin-only { display:none; }
+.user-admin .nav-link.admin-only { display:grid; }
+.user-admin .page.admin-only.active { display:block; }

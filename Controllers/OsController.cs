@@ -23,6 +23,7 @@ namespace senyth.Controllers
             _appDbContext = appDbContext;
             _environment = environment;
         }
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> AddOs(Os os)
         {
@@ -50,6 +51,7 @@ namespace senyth.Controllers
                 return Ok(Os);
             }
         }
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateOs(int id, [FromBody] Os osAtualizado)
         {
@@ -103,6 +105,7 @@ namespace senyth.Controllers
             os.DataFinalizacao = DateTime.UtcNow;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("{id}/imagens")]
         [RequestSizeLimit(25_000_000)]
         public async Task<IActionResult> AdicionarImagens(int id, [FromForm] List<IFormFile> imagens)

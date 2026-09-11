@@ -17,6 +17,19 @@
       <p class="login-error" id="login-error" hidden></p>
       <button class="button primary" type="submit">Entrar no painel</button>
       <p class="login-footer">Acesso seguro para sua equipe de atendimento.</p>
+      <button class="text-button auth-switch" id="show-register" type="button">Criar uma conta</button>
+    </form>
+    <form class="login-card register-card" id="register-form" hidden>
+      <a class="brand brand-login" href="/" aria-label="Senyth"><span class="logo-mark" aria-hidden="true"></span><span>Senyth</span></a>
+      <div class="login-heading"><p class="eyebrow">NOVO ACESSO</p><h1>Crie sua conta</h1><p>Novos cadastros entram como usuário de nível 1.</p></div>
+      <label for="register-username">Usuário<input id="register-username" name="nomeUsuario" type="text" required minlength="3" maxlength="40" pattern="[A-Za-z0-9]+" autocomplete="username" placeholder="seuusuario" /></label>
+      <label for="register-email">E-mail<input id="register-email" name="email" type="email" required autocomplete="email" placeholder="nome@empresa.com" /></label>
+      <label for="register-password">Senha<input id="register-password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres" /></label>
+      <button class="button ghost" id="request-email-code" type="button">Enviar código de validação</button>
+      <label for="register-code" id="register-code-field" hidden>Código de 6 dígitos<input id="register-code" name="verificationCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" /></label>
+      <p class="login-error" id="register-error" hidden></p>
+      <button class="button primary" type="submit">Criar conta</button>
+      <button class="text-button auth-switch" id="show-login" type="button">Já tenho uma conta</button>
     </form>
   </section>
   <div id="app-shell">
@@ -27,6 +40,7 @@
       <a class="nav-link" href="#clientes" data-page="clientes">Clientes</a>
       <a class="nav-link" href="#servicos" data-page="servicos">Serviços</a>
       <a class="nav-link" href="#ordens" data-page="ordens">Ordens de serviço</a>
+      <a class="nav-link admin-only" href="#usuarios" data-page="usuarios">Usuários</a>
     </nav><div class="user-menu"><span id="current-user"></span><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Ativar modo escuro" title="Alternar tema"><span aria-hidden="true">Escuro</span></button><button class="text-button" id="logout-button">Sair</button></div>
   </header>
 
@@ -104,6 +118,11 @@
         </section>
         <section class="panel list-panel"><div class="panel-title"><h2>Ordens registradas</h2><span id="os-total" class="badge"></span></div><div id="os-list" class="record-list"></div></section>
       </div>
+    </section>
+
+    <section class="page admin-only" id="usuarios">
+      <div class="heading"><div><p class="eyebrow">ADMINISTRAÇÃO</p><h1>Usuários</h1><p>Defina quem pode apenas consultar ou administrar o portal.</p></div></div>
+      <section class="panel"><div class="panel-title"><h2>Contas cadastradas</h2><span id="usuario-total" class="badge"></span></div><div id="usuario-list" class="record-list"></div></section>
     </section>
   </main>
   </div>
