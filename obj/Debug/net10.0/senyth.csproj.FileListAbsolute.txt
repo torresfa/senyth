@@ -203,6 +203,6 @@
 /Users/jr/Repo/senyth/bin/Debug/net10.0/graphify-out/cost.json
 /Users/jr/Repo/senyth/bin/Debug/net10.0/graphify-out/graph.json
 /Users/jr/Repo/senyth/bin/Debug/net10.0/graphify-out/manifest.json
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-gwmxpe7ctv-gwmxpe7ctv.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-ek9cwazfsg-ek9cwazfsg.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-2k15dlol3f-2k15dlol3f.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-hx07mzwu0g-hx07mzwu0g.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-q5xf75ocga-q5xf75ocga.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-jdfkczzsq1-jdfkczzsq1.gz

@@ -1,5 +1,6 @@
 const resources = { Cliente: [], Servico: [], Os: [] };
 const labels = { Cliente: 'cliente', Servico: 'serviço', Os: 'ordem de serviço' };
+let accessToken = '';
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -13,7 +14,9 @@ function setTheme(theme) {
 }
 
 const api = async (path, options = {}) => {
-  const response = await fetch(`/api/${path}`, { headers: { 'Content-Type': 'application/json' }, ...options });
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const response = await fetch(`/api/${path}`, { ...options, headers });
   if (response.status === 401) {
     showLogin();
     throw new Error('Sua sessão expirou. Entre novamente para continuar.');
@@ -23,6 +26,7 @@ const api = async (path, options = {}) => {
 };
 
 function showLogin(message = '') {
+  accessToken = '';
   document.body.classList.remove('loading-auth', 'authenticated');
   const error = document.querySelector('#login-error');
   error.textContent = message; error.hidden = !message;
@@ -31,6 +35,9 @@ function showLogin(message = '') {
 function showPanel(user) {
   document.body.classList.remove('loading-auth');
   document.body.classList.add('authenticated');
+  const isAdmin = user.role === 'Admin' || user.nivel === 2;
+  document.body.classList.toggle('user-admin', isAdmin);
+  document.body.classList.toggle('user-readonly', !isAdmin);
   document.querySelector('#current-user').textContent = user.email;
   document.querySelector('#login-form').reset();
   document.querySelector('#login-error').hidden = true;
@@ -76,8 +83,9 @@ function formatMoney(value) { return new Intl.NumberFormat('pt-BR', { style: 'cu
 function formatDateTime(value) { return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(value)); }
 function setOptions(selector, records, field) { const select = document.querySelector(selector), selected = select.value; select.innerHTML = `<option value="">Selecione uma opção</option>${records.map(r => `<option value="${r.id}">${escapeHtml(r[field])}</option>`).join('')}`; select.value = selected; }
 
-async function load() { try { const results = await Promise.all(Object.keys(resources).map(type => api(type))); Object.keys(resources).forEach((type, i) => resources[type] = results[i]); render(); } catch (error) { toast(`Erro ao carregar dados: ${error.message}`, true); } }
-function goTo(page) { document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === page)); document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.page === page)); history.replaceState(null, '', `#${page}`); }
+async function load() { try { const results = await Promise.all(Object.keys(resources).map(type => api(type))); Object.keys(resources).forEach((type, i) => resources[type] = results[i]); render(); if (document.body.classList.contains('user-admin')) await loadUsuarios(); } catch (error) { toast(`Erro ao carregar dados: ${error.message}`, true); } }
+async function loadUsuarios() { const usuarios = await api('Usuarios'); document.querySelector('#usuario-total').textContent = `${usuarios.length} total`; document.querySelector('#usuario-list').innerHTML = usuarios.map(usuario => `<article class="record user-row"><div><strong>${escapeHtml(usuario.email)}</strong><p>Nível atual: ${usuario.nivel}</p></div><label class="role-control">Permissão<select data-user-level="${usuario.id}"><option value="1" ${usuario.nivel === 1 ? 'selected' : ''}>1 · Usuário</option><option value="2" ${usuario.nivel === 2 ? 'selected' : ''}>2 · Admin</option></select></label></article>`).join(''); }
+function goTo(page) { if (page === 'usuarios' && !document.body.classList.contains('user-admin')) page = 'inicio'; document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === page)); document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.page === page)); history.replaceState(null, '', `#${page}`); }
 function resetForm(form) { form.reset(); form.id.value = ''; if (form.dataset.resource === 'Os') document.querySelector('#image-preview').innerHTML = ''; const type = form.dataset.resource; document.querySelector(`#${type.toLowerCase()}-form-title`)?.replaceChildren(document.createTextNode(type === 'Os' ? 'Nova ordem' : `Novo ${labels[type]}`)); form.querySelector('.cancel-edit').hidden = true; }
 function edit(type, id) { const item = resources[type].find(x => x.id === Number(id)); const form = document.querySelector(`form[data-resource="${type}"]`); goTo(type === 'Os' ? 'ordens' : type.toLowerCase() + 's'); Object.entries(item).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; }); document.querySelector(`#${type.toLowerCase()}-form-title`).textContent = `Editar ${labels[type]}`; form.querySelector('.cancel-edit').hidden = false; form.scrollIntoView({ behavior:'smooth', block:'start' }); }
 
@@ -91,7 +99,8 @@ document.querySelector('#theme-toggle').addEventListener('click', () => {
 document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', () => goTo(link.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => goTo(button.dataset.go)));
 document.addEventListener('click', event => { const button = event.target.closest('[data-edit]'); if (button) edit(button.dataset.edit, button.dataset.id); });
-document.querySelectorAll('form[data-resource]').forEach(form => form.addEventListener('submit', async event => { event.preventDefault(); const type = form.dataset.resource, data = Object.fromEntries(new FormData(form)); const id = data.id; const imagens = type === 'Os' ? Array.from(form.imagens.files) : []; delete data.id; delete data.imagens; Object.keys(data).forEach(key => { if (['valor','prazo','idCliente','idServico'].includes(key)) data[key] = Number(data[key]); }); const ordemExistente = resources.Os.find(os => os.id === Number(id)); if (imagens.length + (ordemExistente?.imagens?.length || 0) > 5) return toast('Cada ordem de serviço permite no máximo 5 imagens.', true); try { const resultado = await api(id ? `${type}/${id}` : type, { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }); if (imagens.length) { const upload = new FormData(); imagens.forEach(imagem => upload.append('imagens', imagem)); const response = await fetch(`/api/Os/${resultado.id}/imagens`, { method: 'POST', body: upload }); if (!response.ok) throw new Error((await response.text()) || 'Não foi possível enviar as imagens.'); } toast(`${labels[type][0].toUpperCase() + labels[type].slice(1)} ${id ? 'atualizado' : 'cadastrado'} com sucesso.`); resetForm(form); await load(); } catch (error) { toast(error.message, true); } }));
+document.addEventListener('change', async event => { const select = event.target.closest('[data-user-level]'); if (!select) return; try { await api(`Usuarios/${select.dataset.userLevel}/nivel`, { method: 'PUT', body: JSON.stringify({ nivel: Number(select.value) }) }); toast('Permissão atualizada.'); await loadUsuarios(); } catch (error) { toast(error.message, true); } });
+document.querySelectorAll('form[data-resource]').forEach(form => form.addEventListener('submit', async event => { event.preventDefault(); const type = form.dataset.resource, data = Object.fromEntries(new FormData(form)); const id = data.id; const imagens = type === 'Os' ? Array.from(form.imagens.files) : []; delete data.id; delete data.imagens; Object.keys(data).forEach(key => { if (['valor','prazo','idCliente','idServico'].includes(key)) data[key] = Number(data[key]); }); const ordemExistente = resources.Os.find(os => os.id === Number(id)); if (imagens.length + (ordemExistente?.imagens?.length || 0) > 5) return toast('Cada ordem de serviço permite no máximo 5 imagens.', true); try { const resultado = await api(id ? `${type}/${id}` : type, { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }); if (imagens.length) { const upload = new FormData(); imagens.forEach(imagem => upload.append('imagens', imagem)); const response = await fetch(`/api/Os/${resultado.id}/imagens`, { method: 'POST', body: upload, headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} }); if (!response.ok) throw new Error((await response.text()) || 'Não foi possível enviar as imagens.'); } toast(`${labels[type][0].toUpperCase() + labels[type].slice(1)} ${id ? 'atualizado' : 'cadastrado'} com sucesso.`); resetForm(form); await load(); } catch (error) { toast(error.message, true); } }));
 document.querySelectorAll('.cancel-edit').forEach(button => button.addEventListener('click', () => resetForm(button.closest('form'))));
 document.querySelector('#os-imagens').addEventListener('change', event => { const imagens = Array.from(event.target.files); if (imagens.length > 5) { toast('Selecione no máximo 5 imagens.', true); event.target.value = ''; return; } document.querySelector('#image-preview').innerHTML = imagens.map(imagem => `<img src="${URL.createObjectURL(imagem)}" alt="Prévia da imagem selecionada" />`).join(''); });
 document.querySelector('#login-form').addEventListener('submit', async event => {
@@ -102,18 +111,39 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
   try {
     const response = await fetch('/api/Auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
     if (!response.ok) throw new Error((await response.text()) || 'Não foi possível entrar.');
-    showPanel(await response.json());
+    const user = await response.json();
+    accessToken = user.token;
+    showPanel(user);
   } catch (error) {
     showLogin(error.message.replace(/^"|"$/g, ''));
   } finally { button.disabled = false; button.textContent = 'Entrar no painel'; }
 });
+document.querySelector('#show-register').addEventListener('click', () => { document.querySelector('#login-form').hidden = true; document.querySelector('#register-form').hidden = false; });
+document.querySelector('#show-login').addEventListener('click', () => { document.querySelector('#register-form').hidden = true; document.querySelector('#login-form').hidden = false; });
+document.querySelector('#request-email-code').addEventListener('click', async () => {
+  const form = document.querySelector('#register-form'); const email = form.elements.email.value.trim(); const error = document.querySelector('#register-error'); const button = document.querySelector('#request-email-code');
+  if (!email || !form.elements.email.checkValidity()) { error.textContent = 'Informe um e-mail válido antes de solicitar o código.'; error.hidden = false; return; }
+  button.disabled = true; button.textContent = 'Enviando…'; error.hidden = true;
+  try { const response = await fetch('/api/Auth/request-email-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); const result = await response.json(); if (!response.ok) throw new Error(result.message || result); document.querySelector('#register-code-field').hidden = false; document.querySelector('#register-code').required = true; if (result.developmentCode) { document.querySelector('#register-code').value = result.developmentCode; toast(`Código de desenvolvimento: ${result.developmentCode}`); } else toast(result.message); }
+  catch (requestError) { error.textContent = requestError.message.replace(/^"|"$/g, ''); error.hidden = false; }
+  finally { button.disabled = false; button.textContent = 'Reenviar código de validação'; }
+});
+document.querySelector('#register-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget; const button = form.querySelector('button[type="submit"]'); const error = document.querySelector('#register-error');
+  button.disabled = true; button.textContent = 'Criando…'; error.hidden = true;
+  try {
+    const response = await fetch('/api/Auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+    if (!response.ok) throw new Error((await response.text()) || 'Não foi possível criar a conta.');
+    form.reset(); document.querySelector('#register-code-field').hidden = true; document.querySelector('#register-code').required = false; form.hidden = true; document.querySelector('#login-form').hidden = false; toast('Conta criada. Entre para acessar o portal.');
+  } catch (registerError) { error.textContent = registerError.message.replace(/^"|"$/g, ''); error.hidden = false; }
+  finally { button.disabled = false; button.textContent = 'Criar conta'; }
+});
 document.querySelector('#logout-button').addEventListener('click', async () => {
-  try { await fetch('/api/Auth/logout', { method: 'POST' }); } finally { showLogin(); }
+  try { await api('Auth/logout', { method: 'POST' }); } finally { showLogin(); }
 });
 (async () => {
   try {
-    const response = await fetch('/api/Auth/me');
-    if (!response.ok) return showLogin();
-    showPanel(await response.json());
+    return showLogin();
   } catch { showLogin(); }
 })();
