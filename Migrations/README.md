@@ -1,0 +1,69 @@
+# Migrações do Senyth
+
+O projeto agora executa apenas as migrações PostgreSQL em `Migrations/Postgres/`.
+Os arquivos `.cs` diretamente em `Migrations/` são o histórico Oracle e as
+tentativas anteriores de conversão. Eles foram preservados, mas estão excluídos
+da compilação em `senyth.csproj`; não os reative para atualizar o Supabase.
+
+Criar uma migração com outro nome não reinicia o histórico do EF. O comando
+`database update` aplica todas as migrações descobertas desde a primeira. Esse
+era o motivo do erro `42704: type "number" does not exist`.
+
+## Configuração e aplicação
+
+`Program.cs` e `Data/AppDbContextFactory.cs` usam Npgsql e a chave
+`ConnectionStrings:AppDbConnection`. Configure-a no User Secrets do projeto
+(`senyth-development`) ou em `ConnectionStrings__AppDbConnection` no ambiente.
+Use o formato Npgsql `Host=...;Port=5432;Database=postgres;Username=...;Password=...;SSL Mode=Require`.
+Copie host, porta e usuário da conexão direta ou Session pooler do painel.
+Não publique a senha nem a saída de `dotnet user-secrets list`.
+
+Execute na raiz do projeto, após configurar o destino:
+
+```bash
+dotnet build
+dotnet run --project tests/Migrations.Checks/Migrations.Checks.csproj -- --preflight
+dotnet ef database update --context AppDbContext
+dotnet run --project tests/Migrations.Checks/Migrations.Checks.csproj -- --database
+```
+
+O preflight consulta apenas metadados e interrompe se houver tabelas da aplicação
+sem o novo histórico, ou migrações desconhecidas. Nesses casos, revise o destino
+antes de aplicar; não apague tabelas nem manipule o histórico para forçar o comando.
+
+Não é necessário criar outra migração inicial. A `InitialSupabase` cria as cinco
+tabelas, IDs gerados, relacionamento entre imagens e OS, índices únicos de
+e-mail e usuário e datas de finalização UTC (`timestamp with time zone`).
+
+## Acesso e dados
+
+RLS está habilitada nas cinco tabelas sem políticas públicas. O acesso continua
+pela API ASP.NET/JWT, usando a conexão de backend com o proprietário das tabelas.
+`anon` e `authenticated` do Supabase não recebem políticas que liberem esses
+dados. O schema da aplicação é `public`; Supabase Auth e Storage não são alterados.
+Se adotar um usuário PostgreSQL restrito para a execução, configure também as
+políticas e permissões específicas para esse usuário antes de trocar a conexão.
+
+Esta inicialização cria o esquema; não transfere os dados nem as imagens do
+Oracle. A importação precisa preservar IDs, hashes de senha e relacionamentos,
+converter datas para UTC e ajustar as sequências de identidade ao maior ID
+importado. Usuários/e-mails duplicados devem ser resolvidos antes da importação.
+
+## Próximas alterações
+
+```bash
+dotnet ef migrations add NomeDaAlteracao --context AppDbContext --output-dir Migrations/Postgres
+dotnet run --project tests/Migrations.Checks/Migrations.Checks.csproj
+```
+
+As verificações atuais cobrem a primeira migração. Quando adicionar uma nova,
+atualize a expectativa da lista de migrações no teste, mantendo a proibição do
+histórico Oracle. O snapshot ativo também fica em `Migrations/Postgres/`.
+
+O rollback da inicial remove as tabelas e dados e só deve ser executado em um
+banco descartável. Para recuperar um banco com dados, use backup e um plano
+de restauração; não execute `database update 0` no Supabase em uso.
+
+Referências: [migrações por provider no EF Core](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/providers),
+[conexões Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres),
+[segurança dos dados](https://supabase.com/docs/guides/database/secure-data).

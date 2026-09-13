@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using senyth.Data;
 using senyth.Models;
@@ -18,6 +19,7 @@ public class AuthController(AppDbContext db, IConfiguration configuration) : Con
     private static readonly ConcurrentDictionary<string, (string Code, DateTimeOffset Expires)> EmailCodes = new();
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("request-email-code")]
     public IActionResult RequestEmailCode([FromBody] EmailRequest request)
     {
@@ -30,6 +32,7 @@ public class AuthController(AppDbContext db, IConfiguration configuration) : Con
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
@@ -47,6 +50,7 @@ public class AuthController(AppDbContext db, IConfiguration configuration) : Con
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {

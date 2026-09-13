@@ -10,10 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("senyth-development")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("senyth")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+74dc2a318424d7d3c29eae9ba5101d48457130dd")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+98eb0ac7d0ccb7af66b3fd2f7ef26dfc4cd6d80e")]
 [assembly: System.Reflection.AssemblyProductAttribute("senyth")]
 [assembly: System.Reflection.AssemblyTitleAttribute("senyth")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

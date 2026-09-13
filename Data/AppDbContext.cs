@@ -16,6 +16,18 @@ namespace senyth.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.HasDefaultSchema("public");
+
+            // Estas restrições fazem parte do cadastro, inclusive para requisições concorrentes.
+            modelBuilder.Entity<Usuario>(usuario =>
+            {
+                usuario.Property(u => u.NomeUsuario).IsRequired().HasMaxLength(40);
+                usuario.Property(u => u.Email).IsRequired();
+                usuario.Property(u => u.SenhaHash).IsRequired();
+                usuario.HasIndex(u => u.Email).IsUnique();
+                usuario.HasIndex(u => u.NomeUsuario).IsUnique();
+            });
+
             modelBuilder.Entity<OsImagem>()
                 .HasOne(imagem => imagem.Os)
                 .WithMany(os => os.Imagens)

@@ -85,7 +85,16 @@ function setOptions(selector, records, field) { const select = document.querySel
 
 async function load() { try { const results = await Promise.all(Object.keys(resources).map(type => api(type))); Object.keys(resources).forEach((type, i) => resources[type] = results[i]); render(); if (document.body.classList.contains('user-admin')) await loadUsuarios(); } catch (error) { toast(`Erro ao carregar dados: ${error.message}`, true); } }
 async function loadUsuarios() { const usuarios = await api('Usuarios'); document.querySelector('#usuario-total').textContent = `${usuarios.length} total`; document.querySelector('#usuario-list').innerHTML = usuarios.map(usuario => `<article class="record user-row"><div><strong>${escapeHtml(usuario.email)}</strong><p>Nível atual: ${usuario.nivel}</p></div><label class="role-control">Permissão<select data-user-level="${usuario.id}"><option value="1" ${usuario.nivel === 1 ? 'selected' : ''}>1 · Usuário</option><option value="2" ${usuario.nivel === 2 ? 'selected' : ''}>2 · Admin</option></select></label></article>`).join(''); }
-function goTo(page) { if (page === 'usuarios' && !document.body.classList.contains('user-admin')) page = 'inicio'; document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === page)); document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.page === page)); history.replaceState(null, '', `#${page}`); }
+function goTo(page) {
+  if (page === 'usuarios' && !document.body.classList.contains('user-admin')) page = 'inicio';
+  const updateView = () => {
+    document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === page));
+    document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+    history.replaceState(null, '', `#${page}`);
+  };
+  if (document.startViewTransition) document.startViewTransition(updateView);
+  else updateView();
+}
 function resetForm(form) { form.reset(); form.id.value = ''; if (form.dataset.resource === 'Os') document.querySelector('#image-preview').innerHTML = ''; const type = form.dataset.resource; document.querySelector(`#${type.toLowerCase()}-form-title`)?.replaceChildren(document.createTextNode(type === 'Os' ? 'Nova ordem' : `Novo ${labels[type]}`)); form.querySelector('.cancel-edit').hidden = true; }
 function edit(type, id) { const item = resources[type].find(x => x.id === Number(id)); const form = document.querySelector(`form[data-resource="${type}"]`); goTo(type === 'Os' ? 'ordens' : type.toLowerCase() + 's'); Object.entries(item).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; }); document.querySelector(`#${type.toLowerCase()}-form-title`).textContent = `Editar ${labels[type]}`; form.querySelector('.cancel-edit').hidden = false; form.scrollIntoView({ behavior:'smooth', block:'start' }); }
 
