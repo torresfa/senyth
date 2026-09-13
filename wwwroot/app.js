@@ -1,6 +1,66 @@
+import { createPageNavigator } from './navigation.js';
+
 const resources = { Cliente: [], Servico: [], Os: [] };
 const labels = { Cliente: 'cliente', Servico: 'serviço', Os: 'ordem de serviço' };
 let accessToken = '';
+let dataLoaded = false;
+const { goTo } = createPageNavigator({ canAccess: page => page !== 'usuarios' || document.body.classList.contains('user-admin') });
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let authAnimation = null;
+let authSequence = 0;
+
+function transitionAuth(update) {
+  if (document.body.classList.contains('loading-auth')) { update(); return; }
+  const ticket = ++authSequence;
+  authAnimation?.cancel?.();
+  authAnimation?.skipTransition?.();
+  if (document.startViewTransition) {
+    authAnimation = document.startViewTransition(update);
+    void authAnimation.finished.finally(() => { if (ticket === authSequence) authAnimation = null; });
+    return;
+  }
+  const outgoing = document.body.classList.contains('authenticated') ? document.querySelector('#app-shell') : document.querySelector('.login-screen');
+  authAnimation = outgoing.animate(
+    reducedMotion.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.992)' }],
+    { duration: reducedMotion.matches ? 50 : 100, easing: 'cubic-bezier(.4,0,1,1)' }
+  );
+  void authAnimation.finished.then(() => {
+    if (ticket !== authSequence) return;
+    update();
+    const incoming = document.body.classList.contains('authenticated') ? document.querySelector('#app-shell') : document.querySelector('.login-screen');
+    authAnimation = incoming.animate(
+      reducedMotion.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: reducedMotion.matches ? 80 : 220, easing: 'cubic-bezier(.16,1,.3,1)' }
+    );
+    void authAnimation.finished.finally(() => { if (ticket === authSequence) authAnimation = null; });
+  }).catch(() => {});
+}
+
+let cardAnimation = null;
+let cardSequence = 0;
+function showAuthCard(cardId) {
+  const target = document.querySelector(cardId);
+  const current = document.querySelector('.login-card:not([hidden])');
+  if (current === target) return;
+  const ticket = ++cardSequence;
+  cardAnimation?.cancel();
+  const reveal = () => {
+    if (ticket !== cardSequence) return;
+    current.hidden = true;
+    target.hidden = false;
+    const heading = target.querySelector('h1');
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+    cardAnimation = target.animate(
+      reducedMotion.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: reducedMotion.matches ? 80 : 210, easing: 'cubic-bezier(.16,1,.3,1)' }
+    );
+  };
+  cardAnimation = current.animate(
+    reducedMotion.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.992)' }],
+    { duration: reducedMotion.matches ? 50 : 90, easing: 'cubic-bezier(.4,0,1,1)' }
+  );
+  void cardAnimation.finished.then(reveal).catch(() => {});
+}
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -27,22 +87,31 @@ const api = async (path, options = {}) => {
 
 function showLogin(message = '') {
   accessToken = '';
-  document.body.classList.remove('loading-auth', 'authenticated');
-  const error = document.querySelector('#login-error');
-  error.textContent = message; error.hidden = !message;
+  dataLoaded = false;
+  Object.keys(resources).forEach(type => resources[type] = []);
+  const update = () => {
+    document.body.classList.remove('loading-auth', 'authenticated');
+    const error = document.querySelector('#login-error');
+    error.textContent = message; error.hidden = !message;
+  };
+  if (document.body.classList.contains('authenticated')) transitionAuth(update);
+  else update();
 }
 
 function showPanel(user) {
-  document.body.classList.remove('loading-auth');
-  document.body.classList.add('authenticated');
-  const isAdmin = user.role === 'Admin' || user.nivel === 2;
-  document.body.classList.toggle('user-admin', isAdmin);
-  document.body.classList.toggle('user-readonly', !isAdmin);
-  document.querySelector('#current-user').textContent = user.email;
-  document.querySelector('#login-form').reset();
-  document.querySelector('#login-error').hidden = true;
-  goTo(location.hash.replace('#', '') || 'inicio');
-  load();
+  transitionAuth(() => {
+    document.body.classList.remove('loading-auth');
+    document.body.classList.add('authenticated');
+    const isAdmin = user.role === 'Admin' || user.nivel === 2;
+    document.body.classList.toggle('user-admin', isAdmin);
+    document.body.classList.toggle('user-readonly', !isAdmin);
+    document.querySelector('#current-user').textContent = user.email;
+    document.querySelector('#login-form').reset();
+    document.querySelector('#login-error').hidden = true;
+    dataLoaded = false;
+    goTo(location.hash.replace('#', '') || 'inicio', { replace: true, immediate: true, focus: false });
+    void load();
+  });
 }
 
 function toast(message, error = false) {
@@ -74,7 +143,7 @@ function renderStatusChart(ordens) {
   ].map(item => ({ ...item, quantidade: ordens.filter(ordem => (ordem.status || 'Aberto') === item.key).length }));
   const maiorQuantidade = Math.max(...status.map(item => item.quantidade), 1);
   document.querySelector('#status-chart-total').textContent = `${ordens.length} total`;
-  document.querySelector('#status-chart').innerHTML = status.map(item => `<div class="status-bar"><span class="status-bar-label">${item.key}</span><div class="status-bar-track"><div class="status-bar-value ${item.css}" style="width:${(item.quantidade / maiorQuantidade) * 100}%"></div></div><span class="status-bar-count">${item.quantidade}</span></div>`).join('');
+  document.querySelector('#status-chart').innerHTML = status.map(item => `<div class="status-bar"><span class="status-bar-label">${item.key}</span><div class="status-bar-track"><div class="status-bar-value ${item.css}" style="transform:scaleX(${item.quantidade / maiorQuantidade})"></div></div><span class="status-bar-count">${item.quantidade}</span></div>`).join('');
 }
 function orderTemplate(o) { const cliente = resources.Cliente.find(c => c.id === o.idCliente); const servico = resources.Servico.find(s => s.id === o.idServico); const imagens = (o.imagens || []).map(imagem => `<a href="${imagem.url}" target="_blank" rel="noreferrer"><img src="${imagem.url}" alt="Condição do notebook" /></a>`).join(''); const status = o.status || 'Aberto'; const finalizacao = o.dataFinalizacao ? `<small>Concluída por ${escapeHtml(o.usuarioFinalizacao || 'usuário')} em ${formatDateTime(o.dataFinalizacao)}</small>` : ''; return `<article class="record order-row"><div><strong>${escapeHtml(cliente?.nome || `Cliente #${o.idCliente}`)}</strong><small>${escapeHtml(servico?.nome || `Serviço #${o.idServico}`)}</small></div><div><p>${escapeHtml(o.relato)}</p>${imagens ? `<div class="stored-images">${imagens}</div>` : ''}</div><div><span class="status-pill status-${status.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}">${escapeHtml(status)}</span><small>${o.prazo} dia${o.prazo === 1 ? '' : 's'} de prazo</small>${finalizacao}<button class="edit" data-edit="Os" data-id="${o.id}">Editar</button></div></article>`; }
 function empty(message) { return `<div class="empty">${message}</div>`; }
@@ -83,20 +152,48 @@ function formatMoney(value) { return new Intl.NumberFormat('pt-BR', { style: 'cu
 function formatDateTime(value) { return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(value)); }
 function setOptions(selector, records, field) { const select = document.querySelector(selector), selected = select.value; select.innerHTML = `<option value="">Selecione uma opção</option>${records.map(r => `<option value="${r.id}">${escapeHtml(r[field])}</option>`).join('')}`; select.value = selected; }
 
-async function load() { try { const results = await Promise.all(Object.keys(resources).map(type => api(type))); Object.keys(resources).forEach((type, i) => resources[type] = results[i]); render(); if (document.body.classList.contains('user-admin')) await loadUsuarios(); } catch (error) { toast(`Erro ao carregar dados: ${error.message}`, true); } }
-async function loadUsuarios() { const usuarios = await api('Usuarios'); document.querySelector('#usuario-total').textContent = `${usuarios.length} total`; document.querySelector('#usuario-list').innerHTML = usuarios.map(usuario => `<article class="record user-row"><div><strong>${escapeHtml(usuario.email)}</strong><p>Nível atual: ${usuario.nivel}</p></div><label class="role-control">Permissão<select data-user-level="${usuario.id}"><option value="1" ${usuario.nivel === 1 ? 'selected' : ''}>1 · Usuário</option><option value="2" ${usuario.nivel === 2 ? 'selected' : ''}>2 · Admin</option></select></label></article>`).join(''); }
-function goTo(page) {
-  if (page === 'usuarios' && !document.body.classList.contains('user-admin')) page = 'inicio';
-  const updateView = () => {
-    document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === page));
-    document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.page === page));
-    history.replaceState(null, '', `#${page}`);
-  };
-  if (document.startViewTransition) document.startViewTransition(updateView);
-  else updateView();
+function showSkeletons() {
+  if (dataLoaded) return;
+  document.querySelector('#app-shell').classList.add('is-loading');
+  for (const selector of ['#cliente-list', '#servico-list', '#os-list', '#recent-orders', '#usuario-list']) {
+    const list = document.querySelector(selector);
+    list.setAttribute('aria-busy', 'true');
+    list.innerHTML = '<div class="skeleton-row" aria-hidden="true"></div>'.repeat(selector === '#recent-orders' ? 2 : 3);
+  }
+  document.querySelector('#status-chart').setAttribute('aria-busy', 'true');
+  document.querySelector('#status-chart').innerHTML = '<div class="skeleton-bar" aria-hidden="true"></div>'.repeat(3);
 }
+function finishLoading() {
+  dataLoaded = true;
+  const shell = document.querySelector('#app-shell');
+  shell.classList.remove('is-loading');
+  shell.classList.add('data-revealing');
+  document.querySelectorAll('[aria-busy="true"]').forEach(element => element.removeAttribute('aria-busy'));
+  window.setTimeout(() => shell.classList.remove('data-revealing'), 360);
+}
+async function load() {
+  const hadData = dataLoaded;
+  showSkeletons();
+  try {
+    const results = await Promise.all(Object.keys(resources).map(type => api(type)));
+    Object.keys(resources).forEach((type, i) => resources[type] = results[i]);
+    render();
+    if (document.body.classList.contains('user-admin')) await loadUsuarios();
+    finishLoading();
+  } catch (error) {
+    if (!hadData && document.body.classList.contains('authenticated')) {
+      for (const selector of ['#cliente-list', '#servico-list', '#os-list', '#recent-orders', '#usuario-list']) {
+        document.querySelector(selector).innerHTML = '<div class="empty">Não foi possível carregar os dados. <button class="text-button" type="button" data-retry-load>Tentar novamente</button></div>';
+      }
+      document.querySelector('#status-chart').innerHTML = '<div class="empty">Dados indisponíveis no momento.</div>';
+    }
+    finishLoading();
+    toast(`Erro ao carregar dados: ${error.message}`, true);
+  }
+}
+async function loadUsuarios() { const usuarios = await api('Usuarios'); document.querySelector('#usuario-total').textContent = `${usuarios.length} total`; document.querySelector('#usuario-list').innerHTML = usuarios.map(usuario => `<article class="record user-row"><div><strong>${escapeHtml(usuario.email)}</strong><p>Nível atual: ${usuario.nivel}</p></div><label class="role-control">Permissão<select data-user-level="${usuario.id}"><option value="1" ${usuario.nivel === 1 ? 'selected' : ''}>1 · Usuário</option><option value="2" ${usuario.nivel === 2 ? 'selected' : ''}>2 · Admin</option></select></label></article>`).join(''); }
 function resetForm(form) { form.reset(); form.id.value = ''; if (form.dataset.resource === 'Os') document.querySelector('#image-preview').innerHTML = ''; const type = form.dataset.resource; document.querySelector(`#${type.toLowerCase()}-form-title`)?.replaceChildren(document.createTextNode(type === 'Os' ? 'Nova ordem' : `Novo ${labels[type]}`)); form.querySelector('.cancel-edit').hidden = true; }
-function edit(type, id) { const item = resources[type].find(x => x.id === Number(id)); const form = document.querySelector(`form[data-resource="${type}"]`); goTo(type === 'Os' ? 'ordens' : type.toLowerCase() + 's'); Object.entries(item).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; }); document.querySelector(`#${type.toLowerCase()}-form-title`).textContent = `Editar ${labels[type]}`; form.querySelector('.cancel-edit').hidden = false; form.scrollIntoView({ behavior:'smooth', block:'start' }); }
+async function edit(type, id, trigger) { const item = resources[type].find(x => x.id === Number(id)); const form = document.querySelector(`form[data-resource="${type}"]`); Object.entries(item).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; }); document.querySelector(`#${type.toLowerCase()}-form-title`).textContent = `Editar ${labels[type]}`; form.querySelector('.cancel-edit').hidden = false; await goTo(type === 'Os' ? 'ordens' : type.toLowerCase() + 's', { trigger }); form.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block:'start' }); }
 
 const temaSalvo = localStorage.getItem('senyth-theme');
 setTheme(temaSalvo || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
@@ -105,9 +202,11 @@ document.querySelector('#theme-toggle').addEventListener('click', () => {
   localStorage.setItem('senyth-theme', novoTema);
   setTheme(novoTema);
 });
-document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', () => goTo(link.dataset.page)));
-document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => goTo(button.dataset.go)));
-document.addEventListener('click', event => { const button = event.target.closest('[data-edit]'); if (button) edit(button.dataset.edit, button.dataset.id); });
+document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', event => { event.preventDefault(); void goTo(link.dataset.page); }));
+document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => { void goTo(button.dataset.go, { trigger: button }); }));
+document.querySelector('.topbar .brand').addEventListener('click', event => { event.preventDefault(); void goTo('inicio'); });
+document.addEventListener('click', event => { const button = event.target.closest('[data-edit]'); if (button) void edit(button.dataset.edit, button.dataset.id, button); });
+document.addEventListener('click', event => { if (event.target.closest('[data-retry-load]')) void load(); });
 document.addEventListener('change', async event => { const select = event.target.closest('[data-user-level]'); if (!select) return; try { await api(`Usuarios/${select.dataset.userLevel}/nivel`, { method: 'PUT', body: JSON.stringify({ nivel: Number(select.value) }) }); toast('Permissão atualizada.'); await loadUsuarios(); } catch (error) { toast(error.message, true); } });
 document.querySelectorAll('form[data-resource]').forEach(form => form.addEventListener('submit', async event => { event.preventDefault(); const type = form.dataset.resource, data = Object.fromEntries(new FormData(form)); const id = data.id; const imagens = type === 'Os' ? Array.from(form.imagens.files) : []; delete data.id; delete data.imagens; Object.keys(data).forEach(key => { if (['valor','prazo','idCliente','idServico'].includes(key)) data[key] = Number(data[key]); }); const ordemExistente = resources.Os.find(os => os.id === Number(id)); if (imagens.length + (ordemExistente?.imagens?.length || 0) > 5) return toast('Cada ordem de serviço permite no máximo 5 imagens.', true); try { const resultado = await api(id ? `${type}/${id}` : type, { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }); if (imagens.length) { const upload = new FormData(); imagens.forEach(imagem => upload.append('imagens', imagem)); const response = await fetch(`/api/Os/${resultado.id}/imagens`, { method: 'POST', body: upload, headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} }); if (!response.ok) throw new Error((await response.text()) || 'Não foi possível enviar as imagens.'); } toast(`${labels[type][0].toUpperCase() + labels[type].slice(1)} ${id ? 'atualizado' : 'cadastrado'} com sucesso.`); resetForm(form); await load(); } catch (error) { toast(error.message, true); } }));
 document.querySelectorAll('.cancel-edit').forEach(button => button.addEventListener('click', () => resetForm(button.closest('form'))));
@@ -127,8 +226,8 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
     showLogin(error.message.replace(/^"|"$/g, ''));
   } finally { button.disabled = false; button.textContent = 'Entrar no painel'; }
 });
-document.querySelector('#show-register').addEventListener('click', () => { document.querySelector('#login-form').hidden = true; document.querySelector('#register-form').hidden = false; });
-document.querySelector('#show-login').addEventListener('click', () => { document.querySelector('#register-form').hidden = true; document.querySelector('#login-form').hidden = false; });
+document.querySelector('#show-register').addEventListener('click', () => showAuthCard('#register-form'));
+document.querySelector('#show-login').addEventListener('click', () => showAuthCard('#login-form'));
 document.querySelector('#request-email-code').addEventListener('click', async () => {
   const form = document.querySelector('#register-form'); const email = form.elements.email.value.trim(); const error = document.querySelector('#register-error'); const button = document.querySelector('#request-email-code');
   if (!email || !form.elements.email.checkValidity()) { error.textContent = 'Informe um e-mail válido antes de solicitar o código.'; error.hidden = false; return; }
@@ -144,7 +243,7 @@ document.querySelector('#register-form').addEventListener('submit', async event 
   try {
     const response = await fetch('/api/Auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
     if (!response.ok) throw new Error((await response.text()) || 'Não foi possível criar a conta.');
-    form.reset(); document.querySelector('#register-code-field').hidden = true; document.querySelector('#register-code').required = false; form.hidden = true; document.querySelector('#login-form').hidden = false; toast('Conta criada. Entre para acessar o portal.');
+    form.reset(); document.querySelector('#register-code-field').hidden = true; document.querySelector('#register-code').required = false; showAuthCard('#login-form'); toast('Conta criada. Entre para acessar o portal.');
   } catch (registerError) { error.textContent = registerError.message.replace(/^"|"$/g, ''); error.hidden = false; }
   finally { button.disabled = false; button.textContent = 'Criar conta'; }
 });
