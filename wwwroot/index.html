@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="1254x1254" href="/LogoSenyth-icon.png" />
+  <link rel="apple-touch-icon" href="/LogoSenyth-icon.png" />
   <title>Senyth | Gestão de serviços</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=icon-refresh" />
 </head>
 <body class="loading-auth">
   <a class="skip-link" href="#inicio">Pular para o conteúdo principal</a>
   <section class="login-screen" id="login-screen" aria-labelledby="login-title">
     <form class="login-card" id="login-form">
-      <a class="brand brand-login" href="/" aria-label="Senyth"><span class="logo-mark" aria-hidden="true"></span><span>Senyth</span></a>
+      <a class="brand brand-login" href="/" aria-label="Senyth"><img class="senyth-icon" src="/LogoSenyth-icon.png" alt="" aria-hidden="true" /><span>Senyth</span></a>
       <div class="login-heading"><p class="eyebrow">PORTAL DE SERVIÇOS</p><h1 id="login-title">Acesse sua conta</h1><p>Entre para acompanhar clientes, serviços e ordens em um só lugar.</p></div>
       <label for="login-email">E-mail<input id="login-email" name="email" type="email" required autocomplete="email" placeholder="nome@empresa.com" /></label>
       <label for="login-password">Senha<input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Sua senha" /></label>
@@ -20,7 +22,7 @@
       <button class="text-button auth-switch" id="show-register" type="button">Criar uma conta</button>
     </form>
     <form class="login-card register-card" id="register-form" hidden>
-      <a class="brand brand-login" href="/" aria-label="Senyth"><span class="logo-mark" aria-hidden="true"></span><span>Senyth</span></a>
+      <a class="brand brand-login" href="/" aria-label="Senyth"><img class="senyth-icon" src="/LogoSenyth-icon.png" alt="" aria-hidden="true" /><span>Senyth</span></a>
       <div class="login-heading"><p class="eyebrow">NOVO ACESSO</p><h1>Crie sua conta</h1><p>Novos cadastros entram como usuário de nível 1.</p></div>
       <label for="register-username">Usuário<input id="register-username" name="nomeUsuario" type="text" required minlength="3" maxlength="40" pattern="[A-Za-z0-9]+" autocomplete="username" placeholder="seuusuario" /></label>
       <label for="register-email">E-mail<input id="register-email" name="email" type="email" required autocomplete="email" placeholder="nome@empresa.com" /></label>
@@ -34,7 +36,7 @@
   </section>
   <div id="app-shell">
   <header class="topbar">
-    <a class="brand" href="#inicio" aria-label="Senyth - Visão geral"><span class="logo-mark" aria-hidden="true"></span><span>Senyth</span></a>
+    <a class="brand" href="#inicio" aria-label="Senyth - Visão geral"><img class="senyth-icon" src="/LogoSenyth-icon.png" alt="" aria-hidden="true" /><span>Senyth</span></a>
     <nav aria-label="Navegação principal">
       <a class="nav-link active" href="#inicio" data-page="inicio">Visão geral</a>
       <a class="nav-link" href="#clientes" data-page="clientes">Clientes</a>

@@ -11,9 +11,15 @@ public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
         var configuration = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
             .AddJsonFile("appsettings.json")
+            .AddUserSecrets<AppDbContextFactory>(optional: true)
+            .AddEnvironmentVariables()
             .Build();
+        var connectionString = configuration.GetConnectionString("AppDbConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Configure ConnectionStrings:AppDbConnection no User Secrets ou nas variáveis de ambiente.");
+
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseOracle(configuration.GetConnectionString("AppDbConnetionString"))
+            .UseNpgsql(connectionString)
             .Options;
         return new AppDbContext(options);
     }
