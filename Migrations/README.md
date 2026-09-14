@@ -16,6 +16,15 @@ era o motivo do erro `42704: type "number" does not exist`.
 (`senyth-development`) ou em `ConnectionStrings__AppDbConnection` no ambiente.
 Use o formato Npgsql `Host=...;Port=5432;Database=postgres;Username=...;Password=...;SSL Mode=Require`.
 Copie host, porta e usuário da conexão direta ou Session pooler do painel.
+Se a rede local não tiver rota IPv6, a conexão direta
+(`db.<id-do-projeto>.supabase.co:5432`) falha com `No route to host` antes
+de validar a senha ou executar as migrações. Nesse caso, no painel do Supabase,
+abra **Connect → Session pooler** e use o host exibido ali, porta `5432` e
+usuário `postgres.<id-do-projeto>`, mantendo `Database=postgres`, a senha do
+banco e `SSL Mode=Require`. O host do pooler não pode ser inferido pela região;
+copie-o do painel. Não use Transaction pooler (`6543`) para este backend EF.
+Atualize o mesmo segredo usado por `dotnet run` e `dotnet ef`, depois execute
+o `--preflight` abaixo para testar a conexão antes de aplicar migrações.
 Não publique a senha nem a saída de `dotnet user-secrets list`.
 
 Execute na raiz do projeto, após configurar o destino:

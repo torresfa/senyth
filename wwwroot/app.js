@@ -109,7 +109,7 @@ function showPanel(user) {
     document.querySelector('#login-form').reset();
     document.querySelector('#login-error').hidden = true;
     dataLoaded = false;
-    goTo(location.hash.replace('#', '') || 'inicio', { replace: true, immediate: true, focus: false });
+    goTo(location.hash.replace('#', '') || 'inicio', { immediate: true });
     void load();
   });
 }
