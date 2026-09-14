@@ -206,6 +206,7 @@
 /Users/jr/Repo/senyth/obj/Debug/net10.0/senyth.pdb
 /Users/jr/Repo/senyth/obj/Debug/net10.0/senyth.genruntimeconfig.cache
 /Users/jr/Repo/senyth/obj/Debug/net10.0/ref/senyth.dll
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-0b1botykp0-0b1botykp0.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-b0ty2749lm-b0ty2749lm.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-zjhklmicaj-zjhklmicaj.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-j5jh4k15pa-j5jh4k15pa.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-bthb6tf53l-bthb6tf53l.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-eyd81yxmqe-eyd81yxmqe.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/12awk6ekze-{0}-xo0ylosowb-xo0ylosowb.gz

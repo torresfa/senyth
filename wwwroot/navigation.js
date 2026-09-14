@@ -2,10 +2,9 @@
 
 /** @typedef {'inicio' | 'clientes' | 'servicos' | 'ordens' | 'usuarios'} PageId */
 /** @typedef {{ page: PageId, scrollY: number }} PageHistoryState */
-/** @typedef {{ replace?: boolean, immediate?: boolean, focus?: boolean, trigger?: Element | null }} NavigateOptions */
+/** @typedef {{ immediate?: boolean, trigger?: Element | null }} NavigateOptions */
 
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-const pageIds = /** @type {PageId[]} */ (['inicio', 'clientes', 'servicos', 'ordens', 'usuarios']);
 
 /**
  * Keeps the topbar mounted while only the active page changes.
@@ -21,14 +20,17 @@ export function createPageNavigator({ canAccess }) {
   let transition = null;
   /** @type {Animation | null} */
   let fallbackAnimation = null;
-  /** @type {HTMLElement | null} */
-  let sharedSource = null;
-  /** @type {HTMLElement | null} */
-  let sharedTarget = null;
+  /** @type {HTMLElement[]} */
+  let sharedElements = [];
+
+  function clearShared() {
+    sharedElements.forEach(element => element.style.viewTransitionName = '');
+    sharedElements = [];
+  }
 
   /** @param {string} requested */
   function resolve(requested) {
-    const page = pageIds.includes(/** @type {PageId} */ (requested)) ? /** @type {PageId} */ (requested) : 'inicio';
+    const page = pages.some(section => section.id === requested) ? /** @type {PageId} */ (requested) : 'inicio';
     return canAccess(page) ? page : 'inicio';
   }
 
@@ -44,10 +46,9 @@ export function createPageNavigator({ canAccess }) {
     currentPage = page;
   }
 
-  /** @param {PageId} page @param {number} scrollY @param {boolean} focus */
-  function settle(page, scrollY, focus) {
+  /** @param {PageId} page @param {number} scrollY */
+  function settle(page, scrollY) {
     window.scrollTo({ top: scrollY, behavior: 'instant' });
-    if (!focus) return;
     const heading = pages.find(section => section.id === page)?.querySelector('h1');
     if (heading instanceof HTMLElement) {
       heading.tabIndex = -1;
@@ -55,16 +56,13 @@ export function createPageNavigator({ canAccess }) {
     }
   }
 
-  /** @param {PageId} page @param {number} scrollY @param {boolean} focus @param {Element | null} trigger */
-  async function change(page, scrollY, focus, trigger) {
+  /** @param {PageId} page @param {number} scrollY @param {Element | null} trigger */
+  async function change(page, scrollY, trigger) {
     const ticket = ++sequence;
     requestedPage = page;
     transition?.skipTransition();
     fallbackAnimation?.cancel();
-    if (sharedSource) sharedSource.style.viewTransitionName = '';
-    if (sharedTarget) sharedTarget.style.viewTransitionName = '';
-    sharedSource = null;
-    sharedTarget = null;
+    clearShared();
     const source = trigger?.closest('.category-card, .record');
     const target = pages.find(section => section.id === page)?.querySelector(
       source?.classList.contains('record') ? '.form-panel h2' : '.heading h1'
@@ -78,24 +76,21 @@ export function createPageNavigator({ canAccess }) {
       window.scrollTo({ top: scrollY, behavior: 'instant' });
       if (shared) {
         target.style.viewTransitionName = 'route-shared';
-        sharedTarget = target;
+        sharedElements.push(target);
       }
     };
 
     if (document.startViewTransition) {
       if (shared) {
         source.style.viewTransitionName = 'route-shared';
-        sharedSource = source;
+        sharedElements.push(source);
       }
       transition = document.startViewTransition(update);
       try { await transition.finished; } catch { /* A newer navigation replaced this one. */ }
       if (ticket === sequence) {
-        if (sharedSource) sharedSource.style.viewTransitionName = '';
-        if (sharedTarget) sharedTarget.style.viewTransitionName = '';
-        sharedSource = null;
-        sharedTarget = null;
+        clearShared();
         transition = null;
-        settle(page, scrollY, focus);
+        settle(page, scrollY);
       }
       return;
     }
@@ -122,7 +117,7 @@ export function createPageNavigator({ canAccess }) {
     }
     if (ticket === sequence) {
       fallbackAnimation = null;
-      settle(page, scrollY, focus);
+      settle(page, scrollY);
     }
   }
 
@@ -134,7 +129,7 @@ export function createPageNavigator({ canAccess }) {
       window.scrollTo({ top: 0, behavior: motionPreference.matches ? 'instant' : 'smooth' });
       return Promise.resolve();
     }
-    if (options.replace || options.immediate) {
+    if (options.immediate) {
       history.replaceState(/** @type {PageHistoryState} */ ({ page, scrollY }), '', `#${page}`);
     } else {
       history.replaceState(/** @type {PageHistoryState} */ ({ page: currentPage, scrollY: window.scrollY }), '', location.href);
@@ -145,26 +140,23 @@ export function createPageNavigator({ canAccess }) {
       requestedPage = page;
       transition?.skipTransition();
       fallbackAnimation?.cancel();
-      if (sharedSource) sharedSource.style.viewTransitionName = '';
-      if (sharedTarget) sharedTarget.style.viewTransitionName = '';
-      sharedSource = null;
-      sharedTarget = null;
+      clearShared();
       show(page);
       window.scrollTo({ top: scrollY, behavior: 'instant' });
       return Promise.resolve();
     }
-    return change(page, scrollY, options.focus !== false, options.trigger || null);
+    return change(page, scrollY, options.trigger || null);
   }
 
   history.scrollRestoration = 'manual';
   window.addEventListener('popstate', event => {
     const page = resolve(location.hash.slice(1));
     const saved = /** @type {PageHistoryState | null} */ (event.state);
-    void change(page, saved?.page === page ? saved.scrollY : 0, true, null);
+    void change(page, saved?.page === page ? saved.scrollY : 0, null);
   });
   window.addEventListener('hashchange', () => {
     const page = resolve(location.hash.slice(1));
-    if (page !== requestedPage) void change(page, 0, true, null);
+    if (page !== requestedPage) void change(page, 0, null);
   });
 
   return { goTo };

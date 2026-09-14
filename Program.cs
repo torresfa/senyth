@@ -30,14 +30,6 @@ var connectionString = builder.Configuration.GetConnectionString("AppDbConnectio
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("Backend", policy =>
-        policy.WithOrigins("http://localhost:5067")
-            .AllowAnyHeader()
-            .AllowAnyMethod());
-});
-
 var app = builder.Build();
 
 app.Use(async (context, next) =>
@@ -61,7 +53,6 @@ else
 }
 
 app.UseHttpsRedirection();
-app.UseCors("Backend");
 app.UseRateLimiter();
 app.UseDefaultFiles();
 app.UseStaticFiles();
