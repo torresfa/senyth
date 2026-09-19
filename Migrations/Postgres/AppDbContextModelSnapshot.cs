@@ -109,6 +109,21 @@ namespace senyth.Migrations.Postgres
                     b.ToTable("OsImagemDB", "public");
                 });
 
+            modelBuilder.Entity("senyth.Models.OsServico", b =>
+                {
+                    b.Property<int>("IdOs")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdServico")
+                        .HasColumnType("integer");
+
+                    b.HasKey("IdOs", "IdServico");
+
+                    b.HasIndex("IdServico");
+
+                    b.ToTable("OsServicoDB", "public");
+                });
+
             modelBuilder.Entity("senyth.Models.Servico", b =>
                 {
                     b.Property<int>("Id")
@@ -177,9 +192,30 @@ namespace senyth.Migrations.Postgres
                     b.Navigation("Os");
                 });
 
+            modelBuilder.Entity("senyth.Models.OsServico", b =>
+                {
+                    b.HasOne("senyth.Models.Os", "Os")
+                        .WithMany("Servicos")
+                        .HasForeignKey("IdOs")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("senyth.Models.Servico", "Servico")
+                        .WithMany()
+                        .HasForeignKey("IdServico")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Os");
+
+                    b.Navigation("Servico");
+                });
+
             modelBuilder.Entity("senyth.Models.Os", b =>
                 {
                     b.Navigation("Imagens");
+
+                    b.Navigation("Servicos");
                 });
 #pragma warning restore 612, 618
         }

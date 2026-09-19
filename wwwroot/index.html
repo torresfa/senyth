@@ -6,7 +6,7 @@
   <link rel="icon" type="image/png" sizes="1254x1254" href="/LogoSenyth-icon.png" />
   <link rel="apple-touch-icon" href="/LogoSenyth-icon.png" />
   <title>Senyth | Gestão de serviços</title>
-  <link rel="stylesheet" href="/styles.css?v=email-os-20260914" />
+  <link rel="stylesheet" href="/styles.css?v=multi-servicos-ui-20260919" />
 </head>
 <body class="loading-auth">
   <a class="skip-link" href="#inicio">Pular para o conteúdo principal</a>
@@ -109,8 +109,15 @@
           <form id="os-form" data-resource="Os">
             <input type="hidden" name="id" />
             <label>Cliente<select name="idCliente" id="os-cliente" required><option value="">Selecione um cliente</option></select></label>
-            <label>Serviço<select name="idServico" id="os-servico" required><option value="">Selecione um serviço</option></select></label>
-            <label>Status<select name="status" required><option value="Aberto">Aberto</option><option value="Pendente">Pendente</option><option value="Concluído">Concluído</option></select><span class="field-hint">Ao concluir, o sistema registra usuário/data e envia o relatório ao e-mail do cliente.</span></label>
+            <fieldset class="service-picker" aria-describedby="os-servico-hint os-servico-summary">
+              <legend>Serviços</legend>
+              <span id="os-servico-hint" class="field-hint">Marque um ou mais serviços para esta ordem.</span>
+              <div id="os-servico-options" class="service-options radio-input" role="group" aria-label="Serviços disponíveis"></div>
+              <div class="selected-services-heading"><strong>Selecionados</strong><span id="os-servico-summary" class="field-hint" aria-live="polite">Nenhum serviço selecionado.</span></div>
+              <div id="os-servico-selected" class="selected-services" role="list" aria-label="Serviços selecionados"></div>
+              <div id="os-servico-total" class="service-total" aria-live="polite">Total dos serviços <strong>R$ 0</strong></div>
+            </fieldset>
+            <label id="os-status-field" hidden>Status<select name="status" required><option value="Aberto">Aberto</option><option value="Pendente">Pendente</option><option value="Concluído">Concluído</option></select><span class="field-hint">Ao concluir, o sistema registra usuário/data e envia o relatório ao e-mail do cliente.</span></label>
             <label>Prazo (dias)<input name="prazo" type="number" min="0" required placeholder="Ex.: 7" /></label>
             <label>Relato<textarea name="relato" required placeholder="Descreva a necessidade do cliente"></textarea></label>
             <label>Fotos da condição atual <span class="field-hint">Até 5 imagens · JPG, PNG ou WEBP</span><input name="imagens" id="os-imagens" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
@@ -129,6 +136,6 @@
   </main>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js?v=email-os-20260914"></script>
+  <script type="module" src="/app.js?v=multi-servicos-no-search-20260919"></script>
 </body>
 </html>
