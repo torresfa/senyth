@@ -59,6 +59,12 @@ namespace senyth.Migrations.Postgres
                     b.Property<DateTime?>("DataFinalizacao")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("EmailFinalizacaoEnviadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EmailFinalizacaoErro")
+                        .HasColumnType("text");
+
                     b.Property<int>("IdCliente")
                         .HasColumnType("integer");
 

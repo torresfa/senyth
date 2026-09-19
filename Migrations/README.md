@@ -43,6 +43,32 @@ antes de aplicar; não apague tabelas nem manipule o histórico para forçar o c
 Não é necessário criar outra migração inicial. A `InitialSupabase` cria as cinco
 tabelas, IDs gerados, relacionamento entre imagens e OS, índices únicos de
 e-mail e usuário e datas de finalização UTC (`timestamp with time zone`).
+A `EnvioEmailFinalizacaoOs` acrescenta à OS somente o instante do envio e uma
+mensagem genérica de falha, permitindo exibir o resultado e repetir o envio.
+
+## E-mail de conclusão
+
+Ao mudar a OS para `Concluído`, a API gera um relatório HTML, envia-o no corpo
+e como anexo ao e-mail cadastrado do cliente e registra o resultado. Se o SMTP
+estiver indisponível, a OS permanece concluída e o painel oferece **Reenviar
+e-mail**. Usuários autenticados também podem baixar o relatório; somente admins
+podem concluir a OS ou solicitar novo envio.
+
+Configure o servidor SMTP em User Secrets, nunca em `appsettings.json`:
+
+```bash
+dotnet user-secrets set "Email:Smtp:Host" "smtp.seu-provedor.com"
+dotnet user-secrets set "Email:Smtp:Port" "587"
+dotnet user-secrets set "Email:Smtp:EnableSsl" "true"
+dotnet user-secrets set "Email:Smtp:FromAddress" "atendimento@seudominio.com"
+dotnet user-secrets set "Email:Smtp:FromName" "Senyth"
+dotnet user-secrets set "Email:Smtp:Username" "atendimento@seudominio.com"
+dotnet user-secrets set "Email:Smtp:Password" "SENHA-OU-TOKEN-SMTP"
+```
+
+Use as informações fornecidas pelo seu provedor. Em serviços que exigem
+autenticação em duas etapas, normalmente é necessário um token ou senha de
+aplicativo em vez da senha normal da conta.
 
 ## Acesso e dados
 
@@ -65,9 +91,9 @@ dotnet ef migrations add NomeDaAlteracao --context AppDbContext --output-dir Mig
 dotnet run --project tests/Migrations.Checks/Migrations.Checks.csproj
 ```
 
-As verificações atuais cobrem a primeira migração. Quando adicionar uma nova,
-atualize a expectativa da lista de migrações no teste, mantendo a proibição do
-histórico Oracle. O snapshot ativo também fica em `Migrations/Postgres/`.
+As verificações atuais cobrem as duas migrações PostgreSQL. Quando adicionar uma
+nova, atualize a expectativa da lista de migrações no teste, mantendo a proibição
+do histórico Oracle. O snapshot ativo também fica em `Migrations/Postgres/`.
 
 O rollback da inicial remove as tabelas e dados e só deve ser executado em um
 banco descartável. Para recuperar um banco com dados, use backup e um plano

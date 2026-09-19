@@ -145,7 +145,21 @@ function renderStatusChart(ordens) {
   document.querySelector('#status-chart-total').textContent = `${ordens.length} total`;
   document.querySelector('#status-chart').innerHTML = status.map(item => `<div class="status-bar"><span class="status-bar-label">${item.key}</span><div class="status-bar-track"><div class="status-bar-value ${item.css}" style="transform:scaleX(${item.quantidade / maiorQuantidade})"></div></div><span class="status-bar-count">${item.quantidade}</span></div>`).join('');
 }
-function orderTemplate(o) { const cliente = resources.Cliente.find(c => c.id === o.idCliente); const servico = resources.Servico.find(s => s.id === o.idServico); const imagens = (o.imagens || []).map(imagem => `<a href="${imagem.url}" target="_blank" rel="noreferrer"><img src="${imagem.url}" alt="Condição do notebook" /></a>`).join(''); const status = o.status || 'Aberto'; const finalizacao = o.dataFinalizacao ? `<small>Concluída por ${escapeHtml(o.usuarioFinalizacao || 'usuário')} em ${formatDateTime(o.dataFinalizacao)}</small>` : ''; return `<article class="record order-row"><div><strong>${escapeHtml(cliente?.nome || `Cliente #${o.idCliente}`)}</strong><small>${escapeHtml(servico?.nome || `Serviço #${o.idServico}`)}</small></div><div><p>${escapeHtml(o.relato)}</p>${imagens ? `<div class="stored-images">${imagens}</div>` : ''}</div><div><span class="status-pill status-${status.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}">${escapeHtml(status)}</span><small>${o.prazo} dia${o.prazo === 1 ? '' : 's'} de prazo</small>${finalizacao}<button class="edit" data-edit="Os" data-id="${o.id}">Editar</button></div></article>`; }
+function orderTemplate(o) {
+  const cliente = resources.Cliente.find(c => c.id === o.idCliente);
+  const servico = resources.Servico.find(s => s.id === o.idServico);
+  const imagens = (o.imagens || []).map(imagem => `<a href="${imagem.url}" target="_blank" rel="noreferrer"><img src="${imagem.url}" alt="Condição do notebook" /></a>`).join('');
+  const status = o.status || 'Aberto';
+  const concluida = status === 'Concluído';
+  const finalizacao = o.dataFinalizacao ? `<small>Concluída por ${escapeHtml(o.usuarioFinalizacao || 'usuário')} em ${formatDateTime(o.dataFinalizacao)}</small>` : '';
+  const email = o.emailFinalizacaoEnviadoEm
+    ? `<small class="email-success">Relatório enviado em ${formatDateTime(o.emailFinalizacaoEnviadoEm)}</small>`
+    : concluida && o.emailFinalizacaoErro
+      ? `<small class="email-error">${escapeHtml(o.emailFinalizacaoErro)}</small>`
+      : '';
+  const acoesConclusao = concluida ? `<button class="record-action" data-download-report="${o.id}" type="button">Baixar relatório</button>${o.emailFinalizacaoEnviadoEm ? '' : `<button class="edit" data-send-email="${o.id}" type="button">Reenviar e-mail</button>`}` : '';
+  return `<article class="record order-row"><div><strong>${escapeHtml(cliente?.nome || `Cliente #${o.idCliente}`)}</strong><small>${escapeHtml(servico?.nome || `Serviço #${o.idServico}`)}</small></div><div><p>${escapeHtml(o.relato)}</p>${imagens ? `<div class="stored-images">${imagens}</div>` : ''}</div><div><span class="status-pill status-${status.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}">${escapeHtml(status)}</span><small>${o.prazo} dia${o.prazo === 1 ? '' : 's'} de prazo</small>${finalizacao}${email}<div class="record-actions"><button class="edit" data-edit="Os" data-id="${o.id}" type="button">Editar</button>${acoesConclusao}</div></div></article>`;
+}
 function empty(message) { return `<div class="empty">${message}</div>`; }
 function escapeHtml(value) { const div = document.createElement('div'); div.textContent = value ?? ''; return div.innerHTML; }
 function formatMoney(value) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(value); }
@@ -206,9 +220,57 @@ document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('cl
 document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => { void goTo(button.dataset.go, { trigger: button }); }));
 document.querySelector('.topbar .brand').addEventListener('click', event => { event.preventDefault(); void goTo('inicio'); });
 document.addEventListener('click', event => { const button = event.target.closest('[data-edit]'); if (button) void edit(button.dataset.edit, button.dataset.id, button); });
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-send-email]');
+  if (!button) return;
+  button.disabled = true;
+  try {
+    const ordem = await api(`Os/${button.dataset.sendEmail}/email-finalizacao`, { method: 'POST' });
+    toast(ordem.emailFinalizacaoEnviadoEm ? 'Relatório enviado ao cliente.' : ordem.emailFinalizacaoErro, !ordem.emailFinalizacaoEnviadoEm);
+    await load();
+  } catch (error) { toast(error.message, true); }
+  finally { button.disabled = false; }
+});
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-download-report]');
+  if (!button) return;
+  try {
+    const response = await fetch(`/api/Os/${button.dataset.downloadReport}/relatorio`, { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (!response.ok) throw new Error((await response.text()) || 'Não foi possível exportar o relatório.');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url; link.download = `OS-${String(button.dataset.downloadReport).padStart(6, '0')}.html`; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) { toast(error.message, true); }
+});
 document.addEventListener('click', event => { if (event.target.closest('[data-retry-load]')) void load(); });
 document.addEventListener('change', async event => { const select = event.target.closest('[data-user-level]'); if (!select) return; try { await api(`Usuarios/${select.dataset.userLevel}/nivel`, { method: 'PUT', body: JSON.stringify({ nivel: Number(select.value) }) }); toast('Permissão atualizada.'); await loadUsuarios(); } catch (error) { toast(error.message, true); } });
-document.querySelectorAll('form[data-resource]').forEach(form => form.addEventListener('submit', async event => { event.preventDefault(); const type = form.dataset.resource, data = Object.fromEntries(new FormData(form)); const id = data.id; const imagens = type === 'Os' ? Array.from(form.imagens.files) : []; delete data.id; delete data.imagens; Object.keys(data).forEach(key => { if (['valor','prazo','idCliente','idServico'].includes(key)) data[key] = Number(data[key]); }); const ordemExistente = resources.Os.find(os => os.id === Number(id)); if (imagens.length + (ordemExistente?.imagens?.length || 0) > 5) return toast('Cada ordem de serviço permite no máximo 5 imagens.', true); try { const resultado = await api(id ? `${type}/${id}` : type, { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }); if (imagens.length) { const upload = new FormData(); imagens.forEach(imagem => upload.append('imagens', imagem)); const response = await fetch(`/api/Os/${resultado.id}/imagens`, { method: 'POST', body: upload, headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} }); if (!response.ok) throw new Error((await response.text()) || 'Não foi possível enviar as imagens.'); } toast(`${labels[type][0].toUpperCase() + labels[type].slice(1)} ${id ? 'atualizado' : 'cadastrado'} com sucesso.`); resetForm(form); await load(); } catch (error) { toast(error.message, true); } }));
+document.querySelectorAll('form[data-resource]').forEach(form => form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const type = form.dataset.resource;
+  const data = Object.fromEntries(new FormData(form));
+  const id = data.id;
+  const imagens = type === 'Os' ? Array.from(form.imagens.files) : [];
+  delete data.id; delete data.imagens;
+  Object.keys(data).forEach(key => { if (['valor', 'prazo', 'idCliente', 'idServico'].includes(key)) data[key] = Number(data[key]); });
+  const ordemExistente = resources.Os.find(os => os.id === Number(id));
+  if (imagens.length + (ordemExistente?.imagens?.length || 0) > 5) return toast('Cada ordem de serviço permite no máximo 5 imagens.', true);
+  try {
+    const resultado = await api(id ? `${type}/${id}` : type, { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) });
+    if (imagens.length) {
+      const upload = new FormData();
+      imagens.forEach(imagem => upload.append('imagens', imagem));
+      const response = await fetch(`/api/Os/${resultado.id}/imagens`, { method: 'POST', body: upload, headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
+      if (!response.ok) throw new Error((await response.text()) || 'Não foi possível enviar as imagens.');
+    }
+    const emailFalhou = type === 'Os' && data.status === 'Concluído' && !resultado.emailFinalizacaoEnviadoEm;
+    toast(emailFalhou
+      ? `${labels[type]} salva, mas ${resultado.emailFinalizacaoErro || 'o e-mail não foi enviado.'}`
+      : `${labels[type][0].toUpperCase() + labels[type].slice(1)} ${id ? 'atualizado' : 'cadastrado'} com sucesso.`, emailFalhou);
+    resetForm(form);
+    await load();
+  } catch (error) { toast(error.message, true); }
+}));
 document.querySelectorAll('.cancel-edit').forEach(button => button.addEventListener('click', () => resetForm(button.closest('form'))));
 document.querySelector('#os-imagens').addEventListener('change', event => { const imagens = Array.from(event.target.files); if (imagens.length > 5) { toast('Selecione no máximo 5 imagens.', true); event.target.value = ''; return; } document.querySelector('#image-preview').innerHTML = imagens.map(imagem => `<img src="${URL.createObjectURL(imagem)}" alt="Prévia da imagem selecionada" />`).join(''); });
 document.querySelector('#login-form').addEventListener('submit', async event => {

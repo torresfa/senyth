@@ -10,5 +10,7 @@ public class Os
     public string Status { get; set; } = "Aberto";
     public string UsuarioFinalizacao { get; set; }
     public DateTime? DataFinalizacao { get; set; }
+    public DateTime? EmailFinalizacaoEnviadoEm { get; set; }
+    public string EmailFinalizacaoErro { get; set; }
     public List<OsImagem> Imagens { get; set; } = [];
 }
