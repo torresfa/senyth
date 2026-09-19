@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using senyth.Data;
 using senyth.Models;
+using senyth.Services;
 
 namespace senyth.Controllers
 
@@ -14,14 +15,18 @@ namespace senyth.Controllers
     {
         private readonly AppDbContext _appDbContext;
         private readonly IWebHostEnvironment _environment;
+        private readonly IEmailSender _emailSender;
+        private readonly ILogger<OsController> _logger;
         private const int MaxImagensPorOs = 5;
         private static readonly string[] ExtensoesPermitidas = [".jpg", ".jpeg", ".png", ".webp"];
         private static readonly string[] StatusPermitidos = ["Aberto", "Pendente", "Concluído"];
 
-        public OsController(AppDbContext appDbContext, IWebHostEnvironment environment)
+        public OsController(AppDbContext appDbContext, IWebHostEnvironment environment, IEmailSender emailSender, ILogger<OsController> logger)
         {
             _appDbContext = appDbContext;
             _environment = environment;
+            _emailSender = emailSender;
+            _logger = logger;
         }
         [Authorize(Roles = "Admin")]
         [HttpPost]
@@ -30,6 +35,7 @@ namespace senyth.Controllers
             AtualizarStatusEFinalizacao(os, os.Status);
             _appDbContext.OsDB.Add(os);
             await _appDbContext.SaveChangesAsync();
+            if (os.Status == "Concluído") await TentarEnviarEmailFinalizacao(os);
             return Ok (os);
         }
         [HttpGet]
@@ -81,9 +87,35 @@ namespace senyth.Controllers
             {
                 OsExistente.UsuarioFinalizacao = null;
                 OsExistente.DataFinalizacao = null;
+                OsExistente.EmailFinalizacaoEnviadoEm = null;
+                OsExistente.EmailFinalizacaoErro = null;
             }
             await _appDbContext.SaveChangesAsync();
+            if (OsExistente.Status == "Concluído" && statusAnterior != "Concluído")
+                await TentarEnviarEmailFinalizacao(OsExistente);
             return StatusCode(201, OsExistente);
+        }
+
+        [HttpGet("{id}/relatorio")]
+        public async Task<IActionResult> BaixarRelatorio(int id)
+        {
+            var dados = await CarregarDadosDoRelatorio(id);
+            if (dados == null) return NotFound("Os não encontrada");
+            if (dados.Value.Os.Status != "Concluído") return Conflict("A OS precisa estar concluída para exportar o relatório.");
+
+            var email = OrdemFinalizadaEmail.Criar(dados.Value.Os, dados.Value.Cliente, dados.Value.Servico);
+            return File(System.Text.Encoding.UTF8.GetBytes(email.Html), "text/html; charset=utf-8", email.NomeAnexo);
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPost("{id}/email-finalizacao")]
+        public async Task<IActionResult> ReenviarEmailFinalizacao(int id)
+        {
+            var os = await _appDbContext.OsDB.FindAsync(id);
+            if (os == null) return NotFound("Os não encontrada");
+            if (os.Status != "Concluído") return Conflict("A OS precisa estar concluída antes do envio.");
+            await TentarEnviarEmailFinalizacao(os);
+            return Ok(os);
         }
 
         private void AtualizarStatusEFinalizacao(Os os, string status)
@@ -97,12 +129,46 @@ namespace senyth.Controllers
 
             os.UsuarioFinalizacao = null;
             os.DataFinalizacao = null;
+            os.EmailFinalizacaoEnviadoEm = null;
+            os.EmailFinalizacaoErro = null;
         }
 
         private void RegistrarFinalizacao(Os os)
         {
             os.UsuarioFinalizacao = User.Identity?.Name ?? "Usuário não identificado";
             os.DataFinalizacao = DateTime.UtcNow;
+        }
+
+        private async Task TentarEnviarEmailFinalizacao(Os os)
+        {
+            if (os.EmailFinalizacaoEnviadoEm != null) return;
+
+            try
+            {
+                var dados = await CarregarDadosDoRelatorio(os.Id)
+                    ?? throw new InvalidOperationException("Cliente ou serviço da OS não foi encontrado.");
+                await _emailSender.EnviarAsync(
+                    OrdemFinalizadaEmail.Criar(dados.Os, dados.Cliente, dados.Servico),
+                    HttpContext.RequestAborted);
+                os.EmailFinalizacaoEnviadoEm = DateTime.UtcNow;
+                os.EmailFinalizacaoErro = null;
+            }
+            catch (Exception error)
+            {
+                os.EmailFinalizacaoErro = "Não foi possível enviar o relatório ao cliente.";
+                _logger.LogError(error, "Falha no envio do relatório de conclusão da OS {OsId}.", os.Id);
+            }
+
+            await _appDbContext.SaveChangesAsync();
+        }
+
+        private async Task<(Os Os, Cliente Cliente, Servico Servico)?> CarregarDadosDoRelatorio(int id)
+        {
+            var os = await _appDbContext.OsDB.AsNoTracking().FirstOrDefaultAsync(item => item.Id == id);
+            if (os == null) return null;
+            var cliente = await _appDbContext.ClienteDB.AsNoTracking().FirstOrDefaultAsync(item => item.Id == os.IdCliente);
+            var servico = await _appDbContext.ServicoDB.AsNoTracking().FirstOrDefaultAsync(item => item.Id == os.IdServico);
+            return cliente == null || servico == null ? null : (os, cliente, servico);
         }
 
         [Authorize(Roles = "Admin")]
