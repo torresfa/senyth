@@ -8,12 +8,12 @@ using senyth.Data;
 using senyth.Models;
 using senyth.Services;
 
-string[] tables = ["ClienteDB", "ServicoDB", "OsDB", "OsImagemDB", "UsuarioDB"];
+string[] tables = ["ClienteDB", "ServicoDB", "OsDB", "OsImagemDB", "OsServicoDB", "UsuarioDB"];
 using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
     .UseNpgsql("Host=localhost;Database=migration_checks;Username=unused").Options);
 
 var migrations = context.Database.GetMigrations().ToArray();
-Check(migrations.Length == 2 && migrations[0].EndsWith("_InitialSupabase") && migrations[1].EndsWith("_EnvioEmailFinalizacaoOs"),
+Check(migrations.Length == 3 && migrations[0].EndsWith("_InitialSupabase") && migrations[1].EndsWith("_EnvioEmailFinalizacaoOs") && migrations[2].EndsWith("_OsMultiplosServicos"),
     "Somente as migrações PostgreSQL esperadas devem ser descobertas; histórico Oracle não pode ser aplicado.");
 Check(!context.Database.HasPendingModelChanges(), "Modelo e snapshot PostgreSQL devem corresponder.");
 var migrator = context.GetService<IMigrator>();
@@ -31,11 +31,11 @@ Check(sql.Contains("EmailFinalizacaoEnviadoEm") && sql.Contains("EmailFinalizaca
 Check(sql.Contains("CREATE UNIQUE INDEX \"IX_UsuarioDB_Email\""), "E-mail precisa ser único.");
 Check(sql.Contains("CREATE UNIQUE INDEX \"IX_UsuarioDB_NomeUsuario\""), "Usuário precisa ser único.");
 Check(sql.Contains("REFERENCES public.\"OsDB\" (\"Id\") ON DELETE CASCADE"), "Relacionamento de imagens precisa ser preservado.");
-var down = migrator.GenerateScript(migrations[0], Migration.InitialDatabase);
-Check(tables.All(table => down.Contains($"DROP TABLE public.\"{table}\"")), "Rollback deve conter as cinco tabelas.");
+var down = migrator.GenerateScript(migrations[^1], Migration.InitialDatabase);
+Check(tables.All(table => down.Contains($"DROP TABLE public.\"{table}\"")), "Rollback deve conter todas as tabelas.");
 Check(down.IndexOf("DROP TABLE public.\"OsImagemDB\"", StringComparison.Ordinal) <
       down.IndexOf("DROP TABLE public.\"OsDB\"", StringComparison.Ordinal), "Rollback precisa remover imagens antes das ordens.");
-Console.WriteLine("PASS: isolamento Oracle, snapshot, cinco tabelas, identities, índices, UTC, relacionamento, RLS e SQL de rollback.");
+Console.WriteLine("PASS: isolamento Oracle, snapshot, tabelas, identities, índices, UTC, relacionamentos, RLS e SQL de rollback.");
 
 var emailFinalizacao = OrdemFinalizadaEmail.Criar(
     new Os
@@ -54,6 +54,11 @@ Check(emailFinalizacao.Assunto.Contains("OS #42"), "Assunto deve identificar a o
 Check(emailFinalizacao.Html.Contains("Cliente Teste") && emailFinalizacao.Html.Contains("Diagn&#xF3;stico"), "Relatório deve conter cliente e serviço codificados para HTML.");
 Check(emailFinalizacao.Html.Contains("&lt;script&gt;") && !emailFinalizacao.Html.Contains("<script>"), "Relatório deve codificar conteúdo informado pelo usuário.");
 Check(emailFinalizacao.NomeAnexo == "OS-000042.html", "Anexo deve ter nome previsível e seguro.");
+var emailComMultiplosServicos = OrdemFinalizadaEmail.Criar(
+    new Os { Id = 43, Status = "Concluído" },
+    new Cliente { Nome = "Cliente Teste", Email = "cliente@example.com" },
+    [new Servico { Nome = "Diagnóstico", Valor = 150 }, new Servico { Nome = "Limpeza", Valor = 80 }]);
+Check(emailComMultiplosServicos.Html.Contains("Diagn&#xF3;stico") && emailComMultiplosServicos.Html.Contains("Limpeza"), "Relatório deve listar todos os serviços da OS.");
 Console.WriteLine("PASS: relatório de conclusão da OS contém os dados esperados e codifica conteúdo não confiável.");
 
 var smtpSemConfiguracao = new SmtpEmailSender(Options.Create(new SmtpOptions()));
@@ -79,7 +84,7 @@ if (args.Contains("--preflight") || args.Contains("--database"))
             SELECT c.relname, c.relrowsecurity
             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname = 'public' AND c.relkind = 'r'
-              AND c.relname IN ('ClienteDB', 'ServicoDB', 'OsDB', 'OsImagemDB', 'UsuarioDB', '__EFMigrationsHistory')
+              AND c.relname IN ('ClienteDB', 'ServicoDB', 'OsDB', 'OsImagemDB', 'OsServicoDB', 'UsuarioDB', '__EFMigrationsHistory')
             ORDER BY c.relname
             """;
         var found = new Dictionary<string, bool>();

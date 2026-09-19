@@ -32,28 +32,42 @@ namespace senyth.Controllers
         [HttpPost]
         public async Task<IActionResult> AddOs(Os os)
         {
-            AtualizarStatusEFinalizacao(os, os.Status);
+            var servicoIds = await ValidarServicos(os);
+            if (servicoIds == null) return BadRequest("Selecione pelo menos um serviço válido.");
+            os.IdsServicos = servicoIds;
+            os.IdServico = servicoIds[0];
+            os.Servicos = servicoIds.Select(id => new OsServico { IdServico = id }).ToList();
+            AtualizarStatusEFinalizacao(os, "Aberto");
             _appDbContext.OsDB.Add(os);
             await _appDbContext.SaveChangesAsync();
-            if (os.Status == "Concluído") await TentarEnviarEmailFinalizacao(os);
-            return Ok (os);
+            return Ok(os);
         }
         [HttpGet]
         public async Task<IActionResult> GetOs()
         {
-            var Os = await _appDbContext.OsDB.Include(os => os.Imagens).ToListAsync();
+            var Os = await _appDbContext.OsDB
+                .Include(os => os.Imagens)
+                .Include(os => os.Servicos)
+                .ThenInclude(item => item.Servico)
+                .ToListAsync();
+            PreencherIdsServicos(Os);
             return Ok(Os);
         }
         [HttpGet("{id}")]
         public async Task<IActionResult> GetOs(int id)
         {
-            var Os = await _appDbContext.OsDB.Include(os => os.Imagens).FirstOrDefaultAsync(os => os.Id == id);
+            var Os = await _appDbContext.OsDB
+                .Include(os => os.Imagens)
+                .Include(os => os.Servicos)
+                .ThenInclude(item => item.Servico)
+                .FirstOrDefaultAsync(os => os.Id == id);
             if (Os == null)
             {
                 return NotFound("Os não encontrada");
             }
             else
             {
+                PreencherIdsServicos([Os]);
                 return Ok(Os);
             }
         }
@@ -61,18 +75,26 @@ namespace senyth.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateOs(int id, [FromBody] Os osAtualizado)
         {
-            var OsExistente = await _appDbContext.OsDB.FindAsync(id);
+            var OsExistente = await _appDbContext.OsDB
+                .Include(os => os.Servicos)
+                .FirstOrDefaultAsync(os => os.Id == id);
             if (OsExistente == null)
             {
                 return NotFound("Os não encontrado");
             }
+
+            var servicoIds = await ValidarServicos(osAtualizado);
+            if (servicoIds == null) return BadRequest("Selecione pelo menos um serviço válido.");
 
             var statusAnterior = OsExistente.Status;
             var usuarioFinalizacaoAnterior = OsExistente.UsuarioFinalizacao;
             var dataFinalizacaoAnterior = OsExistente.DataFinalizacao;
             // O identificador vem da rota e nunca deve ser alterado pelo corpo da requisição.
             OsExistente.IdCliente = osAtualizado.IdCliente;
-            OsExistente.IdServico = osAtualizado.IdServico;
+            OsExistente.IdServico = servicoIds[0];
+            OsExistente.IdsServicos = servicoIds;
+            OsExistente.Servicos.Clear();
+            OsExistente.Servicos.AddRange(servicoIds.Select(idServico => new OsServico { IdOs = id, IdServico = idServico }));
             OsExistente.Relato = osAtualizado.Relato;
             OsExistente.Prazo = osAtualizado.Prazo;
             OsExistente.Status = StatusPermitidos.Contains(osAtualizado.Status) ? osAtualizado.Status : "Aberto";
@@ -103,7 +125,7 @@ namespace senyth.Controllers
             if (dados == null) return NotFound("Os não encontrada");
             if (dados.Value.Os.Status != "Concluído") return Conflict("A OS precisa estar concluída para exportar o relatório.");
 
-            var email = OrdemFinalizadaEmail.Criar(dados.Value.Os, dados.Value.Cliente, dados.Value.Servico);
+            var email = OrdemFinalizadaEmail.Criar(dados.Value.Os, dados.Value.Cliente, dados.Value.Servicos);
             return File(System.Text.Encoding.UTF8.GetBytes(email.Html), "text/html; charset=utf-8", email.NomeAnexo);
         }
 
@@ -148,7 +170,7 @@ namespace senyth.Controllers
                 var dados = await CarregarDadosDoRelatorio(os.Id)
                     ?? throw new InvalidOperationException("Cliente ou serviço da OS não foi encontrado.");
                 await _emailSender.EnviarAsync(
-                    OrdemFinalizadaEmail.Criar(dados.Os, dados.Cliente, dados.Servico),
+                    OrdemFinalizadaEmail.Criar(dados.Os, dados.Cliente, dados.Servicos),
                     HttpContext.RequestAborted);
                 os.EmailFinalizacaoEnviadoEm = DateTime.UtcNow;
                 os.EmailFinalizacaoErro = null;
@@ -162,13 +184,42 @@ namespace senyth.Controllers
             await _appDbContext.SaveChangesAsync();
         }
 
-        private async Task<(Os Os, Cliente Cliente, Servico Servico)?> CarregarDadosDoRelatorio(int id)
+        private async Task<List<int>> ValidarServicos(Os os)
+        {
+            var ids = (os.IdsServicos ?? [])
+                .Concat(os.IdServico > 0 ? [os.IdServico] : [])
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+            if (ids.Count == 0) return null;
+
+            var existentes = await _appDbContext.ServicoDB
+                .Where(servico => ids.Contains(servico.Id))
+                .Select(servico => servico.Id)
+                .ToListAsync();
+            return existentes.Count == ids.Count ? ids : null;
+        }
+
+        private static void PreencherIdsServicos(IEnumerable<Os> ordens)
+        {
+            foreach (var os in ordens)
+                os.IdsServicos = os.Servicos.Select(item => item.IdServico).ToList();
+        }
+
+        private async Task<(Os Os, Cliente Cliente, List<Servico> Servicos)?> CarregarDadosDoRelatorio(int id)
         {
             var os = await _appDbContext.OsDB.AsNoTracking().FirstOrDefaultAsync(item => item.Id == id);
             if (os == null) return null;
             var cliente = await _appDbContext.ClienteDB.AsNoTracking().FirstOrDefaultAsync(item => item.Id == os.IdCliente);
-            var servico = await _appDbContext.ServicoDB.AsNoTracking().FirstOrDefaultAsync(item => item.Id == os.IdServico);
-            return cliente == null || servico == null ? null : (os, cliente, servico);
+            var ids = await _appDbContext.OsServicoDB.AsNoTracking()
+                .Where(item => item.IdOs == id)
+                .Select(item => item.IdServico)
+                .ToListAsync();
+            if (ids.Count == 0 && os.IdServico > 0) ids.Add(os.IdServico);
+            var servicos = await _appDbContext.ServicoDB.AsNoTracking()
+                .Where(item => ids.Contains(item.Id))
+                .ToListAsync();
+            return cliente == null || servicos.Count == 0 ? null : (os, cliente, servicos);
         }
 
         [Authorize(Roles = "Admin")]

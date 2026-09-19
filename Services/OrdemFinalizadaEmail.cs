@@ -13,11 +13,14 @@ public sealed record EmailFinalizacao(
 public static class OrdemFinalizadaEmail
 {
     public static EmailFinalizacao Criar(Os os, Cliente cliente, Servico servico)
+        => Criar(os, cliente, [servico]);
+
+    public static EmailFinalizacao Criar(Os os, Cliente cliente, IReadOnlyList<Servico> servicos)
     {
         static string Encode(string value) => HtmlEncoder.Default.Encode(value);
         var cultura = CultureInfo.GetCultureInfo("pt-BR");
         var finalizadaEm = os.DataFinalizacao?.ToUniversalTime().ToString("dd/MM/yyyy 'às' HH:mm 'UTC'", cultura) ?? "Não informada";
-        var valor = servico.Valor.ToString("C", cultura);
+        var linhasServicos = string.Join("", servicos.Select(servico => $"<tr><td style=\"padding:9px 0;color:#6c5d75\">Serviço</td><td style=\"padding:9px 0;text-align:right\"><strong>{Encode(servico.Nome ?? string.Empty)}</strong> · {servico.Valor.ToString("C", cultura)}</td></tr>"));
         var html = $$"""
             <!doctype html>
             <html lang="pt-BR">
@@ -37,9 +40,7 @@ public static class OrdemFinalizadaEmail
                     <p>Olá, <strong>{{Encode(cliente.Nome ?? string.Empty)}}</strong>.</p>
                     <p>Seu atendimento foi concluído. Confira abaixo o resumo da ordem de serviço.</p>
                     <table style="width:100%;border-collapse:collapse;margin-top:22px">
-                      <tr><td style="padding:9px 0;color:#6c5d75">Serviço</td><td style="padding:9px 0;text-align:right"><strong>{{Encode(servico.Nome ?? string.Empty)}}</strong></td></tr>
-                      <tr><td style="padding:9px 0;color:#6c5d75">Descrição</td><td style="padding:9px 0;text-align:right">{{Encode(servico.Descricao ?? string.Empty)}}</td></tr>
-                      <tr><td style="padding:9px 0;color:#6c5d75">Valor</td><td style="padding:9px 0;text-align:right">{{valor}}</td></tr>
+                      {{linhasServicos}}
                       <tr><td style="padding:9px 0;color:#6c5d75">Prazo</td><td style="padding:9px 0;text-align:right">{{os.Prazo}} dia(s)</td></tr>
                       <tr><td style="padding:9px 0;color:#6c5d75">Status</td><td style="padding:9px 0;text-align:right">{{Encode(os.Status ?? string.Empty)}}</td></tr>
                       <tr><td style="padding:9px 0;color:#6c5d75">Finalização</td><td style="padding:9px 0;text-align:right">{{finalizadaEm}}</td></tr>

@@ -133,7 +133,7 @@ function render() {
   const ordersHtml = ordens.length ? ordens.map(orderTemplate).join('') : empty('Nenhuma ordem cadastrada.');
   document.querySelector('#os-list').innerHTML = ordersHtml;
   document.querySelector('#recent-orders').innerHTML = ordens.length ? `<div class="record-list">${ordens.slice(-5).reverse().map(orderTemplate).join('')}</div>` : empty('Ainda não há ordens de serviço.');
-  setOptions('#os-cliente', clientes, 'nome'); setOptions('#os-servico', servicos, 'nome');
+  setOptions('#os-cliente', clientes, 'nome'); setServiceOptions(servicos); renderSelectedServices();
 }
 function renderStatusChart(ordens) {
   const status = [
@@ -147,7 +147,9 @@ function renderStatusChart(ordens) {
 }
 function orderTemplate(o) {
   const cliente = resources.Cliente.find(c => c.id === o.idCliente);
-  const servico = resources.Servico.find(s => s.id === o.idServico);
+  const idsServicos = o.idsServicos?.length ? o.idsServicos : (o.idServico ? [o.idServico] : []);
+  const servicos = idsServicos.map(id => resources.Servico.find(s => s.id === id)).filter(Boolean);
+  const servicoLabel = servicos.length ? servicos.map(servico => servico.nome).join(', ') : `Serviço #${o.idServico}`;
   const imagens = (o.imagens || []).map(imagem => `<a href="${imagem.url}" target="_blank" rel="noreferrer"><img src="${imagem.url}" alt="Condição do notebook" /></a>`).join('');
   const status = o.status || 'Aberto';
   const concluida = status === 'Concluído';
@@ -158,13 +160,36 @@ function orderTemplate(o) {
       ? `<small class="email-error">${escapeHtml(o.emailFinalizacaoErro)}</small>`
       : '';
   const acoesConclusao = concluida ? `<button class="record-action" data-download-report="${o.id}" type="button">Baixar relatório</button>${o.emailFinalizacaoEnviadoEm ? '' : `<button class="edit" data-send-email="${o.id}" type="button">Reenviar e-mail</button>`}` : '';
-  return `<article class="record order-row"><div><strong>${escapeHtml(cliente?.nome || `Cliente #${o.idCliente}`)}</strong><small>${escapeHtml(servico?.nome || `Serviço #${o.idServico}`)}</small></div><div><p>${escapeHtml(o.relato)}</p>${imagens ? `<div class="stored-images">${imagens}</div>` : ''}</div><div><span class="status-pill status-${status.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}">${escapeHtml(status)}</span><small>${o.prazo} dia${o.prazo === 1 ? '' : 's'} de prazo</small>${finalizacao}${email}<div class="record-actions"><button class="edit" data-edit="Os" data-id="${o.id}" type="button">Editar</button>${acoesConclusao}</div></div></article>`;
+  return `<article class="record order-row"><div><strong>${escapeHtml(cliente?.nome || `Cliente #${o.idCliente}`)}</strong><small>${escapeHtml(servicoLabel)}</small></div><div><p>${escapeHtml(o.relato)}</p>${imagens ? `<div class="stored-images">${imagens}</div>` : ''}</div><div><span class="status-pill status-${status.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}">${escapeHtml(status)}</span><small>${o.prazo} dia${o.prazo === 1 ? '' : 's'} de prazo</small>${finalizacao}${email}<div class="record-actions"><button class="edit" data-edit="Os" data-id="${o.id}" type="button">Editar</button>${acoesConclusao}</div></div></article>`;
 }
 function empty(message) { return `<div class="empty">${message}</div>`; }
 function escapeHtml(value) { const div = document.createElement('div'); div.textContent = value ?? ''; return div.innerHTML; }
 function formatMoney(value) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(value); }
 function formatDateTime(value) { return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(value)); }
 function setOptions(selector, records, field) { const select = document.querySelector(selector), selected = select.value; select.innerHTML = `<option value="">Selecione uma opção</option>${records.map(r => `<option value="${r.id}">${escapeHtml(r[field])}</option>`).join('')}`; select.value = selected; }
+function setServiceOptions(records) {
+  const container = document.querySelector('#os-servico-options');
+  if (!container) return;
+  const selected = new Set(Array.from(container.querySelectorAll('input:checked')).map(input => input.value));
+  container.innerHTML = !records.length
+    ? '<span class="field-hint">Cadastre um serviço antes de abrir uma OS.</span>'
+    : records.map(servico => `<label class="service-option"><input type="checkbox" name="idsServicos" value="${servico.id}" ${selected.has(String(servico.id)) ? 'checked' : ''}><span class="service-option-text"><strong>${escapeHtml(servico.nome)}</strong><small>${formatMoney(servico.valor)}</small></span></label>`).join('');
+  updateServiceSummary();
+}
+function updateServiceSummary() {
+  const count = document.querySelectorAll('#os-servico-options input:checked').length;
+  const summary = document.querySelector('#os-servico-summary');
+  if (summary) summary.textContent = count ? `${count} serviço${count === 1 ? '' : 's'} selecionado${count === 1 ? '' : 's'}.` : 'Nenhum serviço selecionado.';
+}
+function renderSelectedServices() {
+  const selected = Array.from(document.querySelectorAll('#os-servico-options input:checked')).map(input => Number(input.value));
+  const items = selected.map(id => resources.Servico.find(servico => servico.id === id)).filter(Boolean);
+  const container = document.querySelector('#os-servico-selected');
+  const total = items.reduce((sum, servico) => sum + Number(servico.valor || 0), 0);
+  if (container) container.innerHTML = items.length ? items.map(servico => `<div class="selected-service" role="listitem"><span><strong>${escapeHtml(servico.nome)}</strong><small>${formatMoney(servico.valor)}</small></span><button class="remove-service" type="button" data-remove-service="${servico.id}" aria-label="Remover ${escapeHtml(servico.nome)}">×</button></div>`).join('') : '<span class="field-hint">Os serviços selecionados aparecerão aqui.</span>';
+  const totalElement = document.querySelector('#os-servico-total strong');
+  if (totalElement) totalElement.textContent = formatMoney(total);
+}
 
 function showSkeletons() {
   if (dataLoaded) return;
@@ -206,8 +231,8 @@ async function load() {
   }
 }
 async function loadUsuarios() { const usuarios = await api('Usuarios'); document.querySelector('#usuario-total').textContent = `${usuarios.length} total`; document.querySelector('#usuario-list').innerHTML = usuarios.map(usuario => `<article class="record user-row"><div><strong>${escapeHtml(usuario.email)}</strong><p>Nível atual: ${usuario.nivel}</p></div><label class="role-control">Permissão<select data-user-level="${usuario.id}"><option value="1" ${usuario.nivel === 1 ? 'selected' : ''}>1 · Usuário</option><option value="2" ${usuario.nivel === 2 ? 'selected' : ''}>2 · Admin</option></select></label></article>`).join(''); }
-function resetForm(form) { form.reset(); form.id.value = ''; if (form.dataset.resource === 'Os') document.querySelector('#image-preview').innerHTML = ''; const type = form.dataset.resource; document.querySelector(`#${type.toLowerCase()}-form-title`)?.replaceChildren(document.createTextNode(type === 'Os' ? 'Nova ordem' : `Novo ${labels[type]}`)); form.querySelector('.cancel-edit').hidden = true; }
-async function edit(type, id, trigger) { const item = resources[type].find(x => x.id === Number(id)); const form = document.querySelector(`form[data-resource="${type}"]`); Object.entries(item).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; }); document.querySelector(`#${type.toLowerCase()}-form-title`).textContent = `Editar ${labels[type]}`; form.querySelector('.cancel-edit').hidden = false; await goTo(type === 'Os' ? 'ordens' : type.toLowerCase() + 's', { trigger }); form.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block:'start' }); }
+function resetForm(form) { form.reset(); form.id.value = ''; if (form.dataset.resource === 'Os') { const preview = document.querySelector('#image-preview'); if (preview) preview.innerHTML = ''; document.querySelectorAll('#os-servico-options input').forEach(input => { input.checked = false; }); const statusField = document.querySelector('#os-status-field'); if (statusField) statusField.hidden = true; setServiceOptions(resources.Servico); renderSelectedServices(); } const type = form.dataset.resource; document.querySelector(`#${type.toLowerCase()}-form-title`)?.replaceChildren(document.createTextNode(type === 'Os' ? 'Nova ordem' : `Novo ${labels[type]}`)); form.querySelector('.cancel-edit').hidden = true; }
+async function edit(type, id, trigger) { const item = resources[type].find(x => x.id === Number(id)); const form = document.querySelector(`form[data-resource="${type}"]`); Object.entries(item).forEach(([key, value]) => { if (form.elements[key] && !Array.isArray(value)) form.elements[key].value = value; }); if (type === 'Os') { setServiceOptions(resources.Servico); const ids = item.idsServicos?.length ? item.idsServicos : [item.idServico]; document.querySelectorAll('#os-servico-options input').forEach(input => { input.checked = ids.includes(Number(input.value)); }); updateServiceSummary(); renderSelectedServices(); const statusField = document.querySelector('#os-status-field'); if (statusField) statusField.hidden = false; } document.querySelector(`#${type.toLowerCase()}-form-title`).textContent = `Editar ${labels[type]}`; form.querySelector('.cancel-edit').hidden = false; await goTo(type === 'Os' ? 'ordens' : type.toLowerCase() + 's', { trigger }); form.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block:'start' }); }
 
 const temaSalvo = localStorage.getItem('senyth-theme');
 setTheme(temaSalvo || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
@@ -252,6 +277,7 @@ document.querySelectorAll('form[data-resource]').forEach(form => form.addEventLi
   const id = data.id;
   const imagens = type === 'Os' ? Array.from(form.imagens.files) : [];
   delete data.id; delete data.imagens;
+  if (type === 'Os') { data.idsServicos = Array.from(form.querySelectorAll('#os-servico-options input:checked')).map(input => Number(input.value)); if (!data.idsServicos.length) return toast('Selecione pelo menos um serviço para a OS.', true); data.idServico = data.idsServicos[0]; }
   Object.keys(data).forEach(key => { if (['valor', 'prazo', 'idCliente', 'idServico'].includes(key)) data[key] = Number(data[key]); });
   const ordemExistente = resources.Os.find(os => os.id === Number(id));
   if (imagens.length + (ordemExistente?.imagens?.length || 0) > 5) return toast('Cada ordem de serviço permite no máximo 5 imagens.', true);
@@ -273,6 +299,8 @@ document.querySelectorAll('form[data-resource]').forEach(form => form.addEventLi
 }));
 document.querySelectorAll('.cancel-edit').forEach(button => button.addEventListener('click', () => resetForm(button.closest('form'))));
 document.querySelector('#os-imagens').addEventListener('change', event => { const imagens = Array.from(event.target.files); if (imagens.length > 5) { toast('Selecione no máximo 5 imagens.', true); event.target.value = ''; return; } document.querySelector('#image-preview').innerHTML = imagens.map(imagem => `<img src="${URL.createObjectURL(imagem)}" alt="Prévia da imagem selecionada" />`).join(''); });
+document.querySelector('#os-servico-options')?.addEventListener('change', () => { updateServiceSummary(); renderSelectedServices(); });
+document.addEventListener('click', event => { const button = event.target.closest('[data-remove-service]'); if (!button) return; const input = document.querySelector(`#os-servico-options input[value="${button.dataset.removeService}"]`); if (input) input.checked = false; updateServiceSummary(); renderSelectedServices(); });
 document.querySelector('#login-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;

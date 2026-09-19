@@ -12,6 +12,7 @@ namespace senyth.Data
         public DbSet<Servico> ServicoDB { get; set; }
         public DbSet<Os> OsDB { get; set; }
         public DbSet<OsImagem> OsImagemDB { get; set; }
+        public DbSet<OsServico> OsServicoDB { get; set; }
         public DbSet<Usuario> UsuarioDB { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -33,6 +34,19 @@ namespace senyth.Data
                 .WithMany(os => os.Imagens)
                 .HasForeignKey(imagem => imagem.IdOs)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<OsServico>(osServico =>
+            {
+                osServico.HasKey(item => new { item.IdOs, item.IdServico });
+                osServico.HasOne(item => item.Os)
+                    .WithMany(os => os.Servicos)
+                    .HasForeignKey(item => item.IdOs)
+                    .OnDelete(DeleteBehavior.Cascade);
+                osServico.HasOne(item => item.Servico)
+                    .WithMany()
+                    .HasForeignKey(item => item.IdServico)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
         }
     }
 }
