@@ -30,13 +30,19 @@ namespace senyth.Controllers
         }
         [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<IActionResult> AddOs(Os os)
+        public async Task<IActionResult> AddOs(OsRequest request)
         {
-            var servicoIds = await ValidarServicos(os);
+            var servicoIds = await ValidarServicos(request);
             if (servicoIds == null) return BadRequest("Selecione pelo menos um serviço válido.");
-            os.IdsServicos = servicoIds;
-            os.IdServico = servicoIds[0];
-            os.Servicos = servicoIds.Select(id => new OsServico { IdServico = id }).ToList();
+            var os = new Os
+            {
+                IdCliente = request.IdCliente,
+                Relato = request.Relato,
+                Prazo = request.Prazo,
+                IdServico = servicoIds[0],
+                IdsServicos = servicoIds,
+                Servicos = servicoIds.Select(id => new OsServico { IdServico = id }).ToList()
+            };
             AtualizarStatusEFinalizacao(os, "Aberto");
             _appDbContext.OsDB.Add(os);
             await _appDbContext.SaveChangesAsync();
@@ -73,7 +79,7 @@ namespace senyth.Controllers
         }
         [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateOs(int id, [FromBody] Os osAtualizado)
+        public async Task<IActionResult> UpdateOs(int id, [FromBody] OsRequest osAtualizado)
         {
             var OsExistente = await _appDbContext.OsDB
                 .Include(os => os.Servicos)
@@ -184,7 +190,7 @@ namespace senyth.Controllers
             await _appDbContext.SaveChangesAsync();
         }
 
-        private async Task<List<int>> ValidarServicos(Os os)
+        private async Task<List<int>> ValidarServicos(OsRequest os)
         {
             var ids = (os.IdsServicos ?? [])
                 .Concat(os.IdServico > 0 ? [os.IdServico] : [])
@@ -240,18 +246,46 @@ namespace senyth.Controllers
                     return BadRequest("Envie apenas imagens JPG, PNG ou WEBP válidas.");
             }
 
-            var pasta = Path.Combine(_environment.WebRootPath, "uploads", "ordens", id.ToString());
+            var pasta = PastaImagens(Path.Combine(_environment.ContentRootPath, "App_Data"), id);
             Directory.CreateDirectory(pasta);
             foreach (var imagem in imagens)
             {
                 var nomeArquivo = $"{Guid.NewGuid():N}{Path.GetExtension(imagem.FileName).ToLowerInvariant()}";
                 await using var stream = System.IO.File.Create(Path.Combine(pasta, nomeArquivo));
                 await imagem.CopyToAsync(stream);
-                os.Imagens.Add(new OsImagem { IdOs = id, Url = $"/uploads/ordens/{id}/{nomeArquivo}" });
+                os.Imagens.Add(new OsImagem { IdOs = id, NomeArquivo = nomeArquivo });
             }
 
             await _appDbContext.SaveChangesAsync();
+            // A URL do endpoint depende do Id gerado pelo banco.
+            foreach (var imagem in os.Imagens.Where(imagem => imagem.Url == string.Empty))
+                imagem.Url = $"/api/Os/{id}/imagens/{imagem.Id}";
+            await _appDbContext.SaveChangesAsync();
             return Ok(os.Imagens.Select(imagem => new { imagem.Id, imagem.IdOs, imagem.Url }));
         }
+
+        [HttpGet("{id}/imagens/{imagemId}")]
+        public async Task<IActionResult> BaixarImagem(int id, int imagemId)
+        {
+            var imagem = await _appDbContext.OsImagemDB.AsNoTracking().FirstOrDefaultAsync(item => item.Id == imagemId && item.IdOs == id);
+            if (imagem == null) return NotFound("Imagem não encontrada");
+
+            // O nome vem só do banco e sem diretórios, para impedir path traversal.
+            var nomeArquivo = Path.GetFileName(imagem.NomeArquivo ?? imagem.Url);
+            var tipo = Path.GetExtension(nomeArquivo).ToLowerInvariant() switch
+            {
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                _ => null
+            };
+            string[] raizes = [Path.Combine(_environment.ContentRootPath, "App_Data"), _environment.WebRootPath];
+            var caminho = raizes.Select(raiz => Path.Combine(PastaImagens(raiz, id), nomeArquivo)).FirstOrDefault(System.IO.File.Exists);
+            return tipo == null || caminho == null ? NotFound("Imagem não encontrada") : PhysicalFile(caminho, tipo);
+        }
+
+        private static string PastaImagens(string raiz, int idOs) => Path.Combine(raiz, "uploads", "ordens", idOs.ToString());
     }
+
+    public record OsRequest(int IdCliente, string Relato, int IdServico, List<int> IdsServicos, int Prazo, string Status);
 }

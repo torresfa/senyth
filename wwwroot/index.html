@@ -96,7 +96,7 @@
             <input type="hidden" name="id" />
             <label>Nome<input name="nome" required placeholder="Ex.: Manutenção preventiva" /></label>
             <label>Descrição<textarea name="descricao" required placeholder="Descreva o serviço"></textarea></label>
-            <label>Valor (R$)<input name="valor" type="number" min="0" step="1" required placeholder="0" /></label>
+            <label>Valor (R$)<input name="valor" type="number" min="0" step="0.01" required placeholder="0,00" /></label>
             <div class="actions"><button class="button primary" type="submit">Salvar serviço</button><button class="button ghost cancel-edit" type="button" hidden>Cancelar</button></div>
           </form>
         </section>
@@ -122,7 +122,7 @@
               <div id="os-servico-options" class="service-options radio-input" role="group" aria-label="Serviços disponíveis"></div>
               <div class="selected-services-heading"><strong>Selecionados</strong><span id="os-servico-summary" class="field-hint" aria-live="polite">Nenhum serviço selecionado.</span></div>
               <div id="os-servico-selected" class="selected-services" role="list" aria-label="Serviços selecionados"></div>
-              <div id="os-servico-total" class="service-total" aria-live="polite">Total dos serviços <strong>R$ 0</strong></div>
+              <div id="os-servico-total" class="service-total" aria-live="polite">Total dos serviços <strong>R$ 0,00</strong></div>
             </fieldset>
             <label>Prazo (dias)<input name="prazo" type="number" min="0" required placeholder="Ex.: 7" /></label>
             <label>Relato<textarea name="relato" required placeholder="Descreva a necessidade do cliente"></textarea></label>
@@ -140,7 +140,7 @@
           <form id="os-edit-form" data-resource="Os" data-os-mode="edicao">
             <input type="hidden" name="id" />
             <label>Cliente<select name="idCliente" id="os-edit-cliente" required><option value="">Selecione um cliente</option></select></label>
-            <fieldset class="service-picker" aria-describedby="os-edit-servico-hint os-edit-servico-summary"><legend>Serviços</legend><span id="os-edit-servico-hint" class="field-hint">Atualize os serviços desta ordem.</span><div id="os-edit-servico-options" class="service-options" role="group" aria-label="Serviços disponíveis para edição"></div><div class="selected-services-heading"><strong>Selecionados</strong><span id="os-edit-servico-summary" class="field-hint" aria-live="polite">Nenhum serviço selecionado.</span></div><div id="os-edit-servico-selected" class="selected-services" role="list" aria-label="Serviços selecionados para edição"></div><div id="os-edit-servico-total" class="service-total" aria-live="polite">Total dos serviços <strong>R$ 0</strong></div></fieldset>
+            <fieldset class="service-picker" aria-describedby="os-edit-servico-hint os-edit-servico-summary"><legend>Serviços</legend><span id="os-edit-servico-hint" class="field-hint">Atualize os serviços desta ordem.</span><div id="os-edit-servico-options" class="service-options" role="group" aria-label="Serviços disponíveis para edição"></div><div class="selected-services-heading"><strong>Selecionados</strong><span id="os-edit-servico-summary" class="field-hint" aria-live="polite">Nenhum serviço selecionado.</span></div><div id="os-edit-servico-selected" class="selected-services" role="list" aria-label="Serviços selecionados para edição"></div><div id="os-edit-servico-total" class="service-total" aria-live="polite">Total dos serviços <strong>R$ 0,00</strong></div></fieldset>
             <label id="os-edit-status-field">Status<select name="status" required><option value="Aberto">Aberto</option><option value="Pendente">Pendente</option><option value="Concluído">Concluído</option></select><span class="field-hint">Ao concluir, o sistema registra usuário/data e envia o relatório ao e-mail do cliente.</span></label>
             <label>Prazo (dias)<input name="prazo" type="number" min="0" required /></label><label>Relato<textarea name="relato" required></textarea></label>
             <label>Adicionar fotos <span class="field-hint">Até 5 imagens no total · JPG, PNG ou WEBP</span><input name="imagens" id="os-edit-imagens" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label><div class="image-preview" id="os-edit-image-preview"></div>
@@ -157,6 +157,6 @@
   </main>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js?v=os-tabs-20260919"></script>
+  <script type="module" src="/app.js?v=correcoes-20261208"></script>
 </body>
 </html>

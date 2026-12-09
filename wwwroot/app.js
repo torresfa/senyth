@@ -74,6 +74,15 @@ function setTheme(theme) {
   }
 }
 
+async function errorMessage(response) {
+  const text = await response.text();
+  try {
+    const body = JSON.parse(text);
+    if (body.errors) return Object.values(body.errors).flat().join(' ');
+    return body.message || body.detail || body.title || text;
+  } catch { return text || 'Não foi possível concluir a operação.'; }
+}
+
 const api = async (path, options = {}) => {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
@@ -82,7 +91,7 @@ const api = async (path, options = {}) => {
     showLogin();
     throw new Error('Sua sessão expirou. Entre novamente para continuar.');
   }
-  if (!response.ok) throw new Error((await response.text()) || 'Não foi possível concluir a operação.');
+  if (!response.ok) throw new Error(await errorMessage(response));
   return response.status === 204 ? null : response.json();
 };
 
@@ -90,6 +99,7 @@ function showLogin(message = '') {
   accessToken = '';
   sessionStorage.removeItem('senyth-access-token');
   dataLoaded = false;
+  clearOrderImages();
   Object.keys(resources).forEach(type => resources[type] = []);
   const update = () => {
     document.body.classList.remove('loading-auth', 'authenticated');
@@ -136,6 +146,7 @@ function render() {
   const ordersHtml = ordensAtivas.length ? ordensAtivas.map(orderTemplate).join('') : empty('Nenhuma OS aberta ou pendente no momento.');
   document.querySelector('#os-list').innerHTML = ordersHtml;
   document.querySelector('#recent-orders').innerHTML = ordens.length ? `<div class="record-list">${ordens.slice(-5).reverse().map(orderTemplate).join('')}</div>` : empty('Ainda não há ordens de serviço.');
+  loadOrderImages();
   setOptions('#os-cliente', clientes, 'nome'); setOptions('#os-edit-cliente', clientes, 'nome'); setServiceOptions(servicos); renderSelectedServices(); setServiceOptions(servicos, 'edit'); renderSelectedServices('edit');
 }
 function setOsTab(tab) {
@@ -168,7 +179,7 @@ function orderTemplate(o) {
   const idsServicos = o.idsServicos?.length ? o.idsServicos : (o.idServico ? [o.idServico] : []);
   const servicos = idsServicos.map(id => resources.Servico.find(s => s.id === id)).filter(Boolean);
   const servicoLabel = servicos.length ? servicos.map(servico => servico.nome).join(', ') : `Serviço #${o.idServico}`;
-  const imagens = (o.imagens || []).map(imagem => `<a href="${imagem.url}" target="_blank" rel="noreferrer"><img src="${imagem.url}" alt="Condição do notebook" /></a>`).join('');
+  const imagens = (o.imagens || []).map(imagem => `<a data-os-image="${escapeHtml(`Os/${o.id}/imagens/${imagem.id}`)}" target="_blank" rel="noreferrer"><img alt="Condição do notebook" /></a>`).join('');
   const status = o.status || 'Aberto';
   const concluida = status === 'Concluído';
   const finalizacao = o.dataFinalizacao ? `<small>Concluída por ${escapeHtml(o.usuarioFinalizacao || 'usuário')} em ${formatDateTime(o.dataFinalizacao)}</small>` : '';
@@ -180,9 +191,33 @@ function orderTemplate(o) {
   const acoesConclusao = concluida ? `<button class="record-action" data-download-report="${o.id}" type="button">Baixar relatório</button>${o.emailFinalizacaoEnviadoEm ? '' : `<button class="edit" data-send-email="${o.id}" type="button">Reenviar e-mail</button>`}` : '';
   return `<article class="record order-row"><div><strong>${escapeHtml(cliente?.nome || `Cliente #${o.idCliente}`)}</strong><small>${escapeHtml(servicoLabel)}</small></div><div><p>${escapeHtml(o.relato)}</p>${imagens ? `<div class="stored-images">${imagens}</div>` : ''}</div><div><span class="status-pill status-${status.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}">${escapeHtml(status)}</span><small>${o.prazo} dia${o.prazo === 1 ? '' : 's'} de prazo</small>${finalizacao}${email}<div class="record-actions"><button class="edit" data-edit="Os" data-id="${o.id}" type="button">Editar</button>${acoesConclusao}</div></div></article>`;
 }
+// O JWT fica em sessionStorage, então <img src> não consegue autenticar: busca com fetch e usa blob URL.
+const orderImages = new Map();
+function fetchOrderImage(path) {
+  if (!orderImages.has(path)) {
+    const pending = fetch(`/api/${path}`, { headers: { Authorization: `Bearer ${accessToken}` } }).then(async response => {
+      if (!response.ok) throw new Error('Não foi possível carregar a imagem.');
+      return URL.createObjectURL(await response.blob());
+    });
+    pending.catch(() => { if (orderImages.get(path) === pending) orderImages.delete(path); });
+    orderImages.set(path, pending);
+  }
+  return orderImages.get(path);
+}
+function loadOrderImages() {
+  document.querySelectorAll('[data-os-image]').forEach(async link => {
+    const image = link.querySelector('img');
+    try { const url = await fetchOrderImage(link.dataset.osImage); link.href = url; image.src = url; }
+    catch { image.alt = 'Imagem indisponível'; }
+  });
+}
+function clearOrderImages() {
+  orderImages.forEach(pending => pending.then(url => URL.revokeObjectURL(url)).catch(() => {}));
+  orderImages.clear();
+}
 function empty(message) { return `<div class="empty">${message}</div>`; }
-function escapeHtml(value) { const div = document.createElement('div'); div.textContent = value ?? ''; return div.innerHTML; }
-function formatMoney(value) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(value); }
+function escapeHtml(value) { const div = document.createElement('div'); div.textContent = value ?? ''; return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function formatMoney(value) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value); }
 function formatDateTime(value) { return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(value)); }
 function setOptions(selector, records, field) { const select = document.querySelector(selector), selected = select.value; select.innerHTML = `<option value="">Selecione uma opção</option>${records.map(r => `<option value="${r.id}">${escapeHtml(r[field])}</option>`).join('')}`; select.value = selected; }
 function setServiceOptions(records, mode = '') {
@@ -347,7 +382,7 @@ document.querySelector('#request-email-code').addEventListener('click', async ()
   const form = document.querySelector('#register-form'); const email = form.elements.email.value.trim(); const error = document.querySelector('#register-error'); const button = document.querySelector('#request-email-code');
   if (!email || !form.elements.email.checkValidity()) { error.textContent = 'Informe um e-mail válido antes de solicitar o código.'; error.hidden = false; return; }
   button.disabled = true; button.textContent = 'Enviando…'; error.hidden = true;
-  try { const response = await fetch('/api/Auth/request-email-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); const result = await response.json(); if (!response.ok) throw new Error(result.message || result); document.querySelector('#register-code-field').hidden = false; document.querySelector('#register-code').required = true; if (result.developmentCode) { document.querySelector('#register-code').value = result.developmentCode; toast(`Código de desenvolvimento: ${result.developmentCode}`); } else toast(result.message); }
+  try { const response = await fetch('/api/Auth/request-email-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); if (!response.ok) throw new Error(await errorMessage(response)); const result = await response.json(); document.querySelector('#register-code-field').hidden = false; document.querySelector('#register-code').required = true; if (result.developmentCode) { document.querySelector('#register-code').value = result.developmentCode; toast(`Código de desenvolvimento: ${result.developmentCode}`); } else toast(result.message); }
   catch (requestError) { error.textContent = requestError.message.replace(/^"|"$/g, ''); error.hidden = false; }
   finally { button.disabled = false; button.textContent = 'Reenviar código de validação'; }
 });

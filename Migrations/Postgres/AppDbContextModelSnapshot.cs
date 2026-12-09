@@ -48,6 +48,36 @@ namespace senyth.Migrations.Postgres
                     b.ToTable("ClienteDB", "public");
                 });
 
+            modelBuilder.Entity("senyth.Models.EmailVerificacao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodigoHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Tentativas")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("EmailVerificacaoDB", "public");
+                });
+
             modelBuilder.Entity("senyth.Models.Os", b =>
                 {
                     b.Property<int>("Id")
@@ -99,6 +129,9 @@ namespace senyth.Migrations.Postgres
                     b.Property<int>("IdOs")
                         .HasColumnType("integer");
 
+                    b.Property<string>("NomeArquivo")
+                        .HasColumnType("text");
+
                     b.Property<string>("Url")
                         .HasColumnType("text");
 
@@ -138,8 +171,8 @@ namespace senyth.Migrations.Postgres
                     b.Property<string>("Nome")
                         .HasColumnType("text");
 
-                    b.Property<int>("Valor")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("numeric(12,2)");
 
                     b.HasKey("Id");
 

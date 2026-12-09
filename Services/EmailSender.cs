@@ -43,10 +43,11 @@ public sealed class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSende
             IsBodyHtml = true
         };
         mensagem.To.Add(destinatario);
-        mensagem.Attachments.Add(new Attachment(
-            new MemoryStream(Encoding.UTF8.GetBytes(email.Html)),
-            email.NomeAnexo,
-            "text/html"));
+        if (!string.IsNullOrEmpty(email.NomeAnexo))
+            mensagem.Attachments.Add(new Attachment(
+                new MemoryStream(Encoding.UTF8.GetBytes(email.Html)),
+                email.NomeAnexo,
+                "text/html"));
 
         using var cliente = new SmtpClient(smtp.Host, smtp.Port)
         {

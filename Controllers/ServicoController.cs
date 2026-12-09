@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,8 +20,9 @@ namespace senyth.Controllers
         }
         [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<IActionResult> AddServico(Servico servico)
+        public async Task<IActionResult> AddServico(ServicoRequest request)
         {
+            var servico = new Servico { Nome = request.Nome, Descricao = request.Descricao, Valor = request.Valor };
             _appDbContext.ServicoDB.Add(servico);
             await _appDbContext.SaveChangesAsync();
             return Ok (servico);
@@ -46,7 +48,7 @@ namespace senyth.Controllers
         }
         [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateServico(int id, [FromBody] Servico servicoAtualizado)
+        public async Task<IActionResult> UpdateServico(int id, [FromBody] ServicoRequest servicoAtualizado)
         {
             var servicoExistente = await _appDbContext.ServicoDB.FindAsync(id);
             if (servicoExistente == null)
@@ -61,4 +63,9 @@ namespace senyth.Controllers
             return StatusCode(201, servicoExistente);
         }
     }
+
+    public record ServicoRequest(
+        [Required(ErrorMessage = "Informe o nome do serviço.")] string Nome,
+        string Descricao,
+        [Range(typeof(decimal), "0", "9999999999.99", ParseLimitsInInvariantCulture = true, ErrorMessage = "Informe um valor entre R$ 0,00 e R$ 9.999.999.999,99.")] decimal Valor);
 }

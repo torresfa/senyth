@@ -45,6 +45,9 @@ tabelas, IDs gerados, relacionamento entre imagens e OS, índices únicos de
 e-mail e usuário e datas de finalização UTC (`timestamp with time zone`).
 A `EnvioEmailFinalizacaoOs` acrescenta à OS somente o instante do envio e uma
 mensagem genérica de falha, permitindo exibir o resultado e repetir o envio.
+A `VerificacaoEmailPersistida` cria `EmailVerificacaoDB` (hash dos códigos de
+cadastro, com RLS), muda `ServicoDB.Valor` para `numeric(12,2)` e acrescenta
+`OsImagemDB.NomeArquivo`, usado pelas fotos guardadas em `App_Data/uploads`.
 
 ## E-mail de conclusão
 
@@ -72,7 +75,7 @@ aplicativo em vez da senha normal da conta.
 
 ## Acesso e dados
 
-RLS está habilitada nas cinco tabelas sem políticas públicas. O acesso continua
+RLS está habilitada em todas as tabelas da aplicação, sem políticas públicas. O acesso continua
 pela API ASP.NET/JWT, usando a conexão de backend com o proprietário das tabelas.
 `anon` e `authenticated` do Supabase não recebem políticas que liberem esses
 dados. O schema da aplicação é `public`; Supabase Auth e Storage não são alterados.
@@ -91,7 +94,7 @@ dotnet ef migrations add NomeDaAlteracao --context AppDbContext --output-dir Mig
 dotnet run --project tests/Migrations.Checks/Migrations.Checks.csproj
 ```
 
-As verificações atuais cobrem as duas migrações PostgreSQL. Quando adicionar uma
+As verificações atuais cobrem as quatro migrações PostgreSQL. Quando adicionar uma
 nova, atualize a expectativa da lista de migrações no teste, mantendo a proibição
 do histórico Oracle. O snapshot ativo também fica em `Migrations/Postgres/`.
 

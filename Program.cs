@@ -41,7 +41,7 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Frame-Options"] = "DENY";
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
     if (!context.Request.Path.StartsWithSegments("/swagger"))
-        context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'";
+        context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'";
     await next();
 });
 
@@ -57,6 +57,16 @@ else
 
 app.UseHttpsRedirection();
 app.UseRateLimiter();
+// Fotos de OS só saem pelo endpoint autenticado. Contains também cobre variações como //uploads, que o StaticFiles aceita.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.Value?.Contains("uploads", StringComparison.OrdinalIgnoreCase) == true)
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();

@@ -14,6 +14,7 @@ namespace senyth.Data
         public DbSet<OsImagem> OsImagemDB { get; set; }
         public DbSet<OsServico> OsServicoDB { get; set; }
         public DbSet<Usuario> UsuarioDB { get; set; }
+        public DbSet<EmailVerificacao> EmailVerificacaoDB { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -28,6 +29,15 @@ namespace senyth.Data
                 usuario.HasIndex(u => u.Email).IsUnique();
                 usuario.HasIndex(u => u.NomeUsuario).IsUnique();
             });
+
+            modelBuilder.Entity<EmailVerificacao>(verificacao =>
+            {
+                verificacao.Property(v => v.Email).IsRequired();
+                verificacao.Property(v => v.CodigoHash).IsRequired();
+                verificacao.HasIndex(v => v.Email).IsUnique();
+            });
+
+            modelBuilder.Entity<Servico>().Property(servico => servico.Valor).HasColumnType("numeric(12,2)");
 
             modelBuilder.Entity<OsImagem>()
                 .HasOne(imagem => imagem.Os)
