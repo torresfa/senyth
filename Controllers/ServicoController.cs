@@ -54,7 +54,9 @@ namespace senyth.Controllers
                 return NotFound("Servico não encontrado");
             }
             
-            _appDbContext.Entry(servicoExistente).CurrentValues.SetValues(servicoAtualizado);
+            servicoExistente.Nome = servicoAtualizado.Nome;
+            servicoExistente.Descricao = servicoAtualizado.Descricao;
+            servicoExistente.Valor = servicoAtualizado.Valor;
             await _appDbContext.SaveChangesAsync();
             return StatusCode(201, servicoExistente);
         }

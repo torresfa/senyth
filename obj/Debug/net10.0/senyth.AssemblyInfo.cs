@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("senyth")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c02ab420c4d9246682d5094721ce79e41a0952a7")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7f2dc786c238d0823cea28f251acbf9ae2faa559")]
 [assembly: System.Reflection.AssemblyProductAttribute("senyth")]
 [assembly: System.Reflection.AssemblyTitleAttribute("senyth")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

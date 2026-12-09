@@ -97,8 +97,6 @@
 /Users/jr/Repo/senyth/bin/Debug/net10.0/Newtonsoft.Json.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/Npgsql.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/Npgsql.EntityFrameworkCore.PostgreSQL.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/Oracle.EntityFrameworkCore.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/Oracle.ManagedDataAccess.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/Swashbuckle.AspNetCore.Swagger.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/Swashbuckle.AspNetCore.SwaggerGen.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/Swashbuckle.AspNetCore.SwaggerUI.dll
@@ -108,11 +106,7 @@
 /Users/jr/Repo/senyth/bin/Debug/net10.0/System.Composition.Hosting.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/System.Composition.Runtime.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/System.Composition.TypedParts.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/System.Configuration.ConfigurationManager.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/System.Diagnostics.PerformanceCounter.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/System.DirectoryServices.Protocols.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/System.IdentityModel.Tokens.Jwt.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/System.Security.Cryptography.ProtectedData.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/cs/Microsoft.CodeAnalysis.resources.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/de/Microsoft.CodeAnalysis.resources.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/es/Microsoft.CodeAnalysis.resources.dll
@@ -178,10 +172,6 @@
 /Users/jr/Repo/senyth/bin/Debug/net10.0/tr/Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/zh-Hans/Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
 /Users/jr/Repo/senyth/bin/Debug/net10.0/zh-Hant/Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/runtimes/win/lib/net8.0/System.Diagnostics.PerformanceCounter.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/runtimes/linux/lib/net8.0/System.DirectoryServices.Protocols.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/runtimes/osx/lib/net8.0/System.DirectoryServices.Protocols.dll
-/Users/jr/Repo/senyth/bin/Debug/net10.0/runtimes/win/lib/net8.0/System.DirectoryServices.Protocols.dll
 /Users/jr/Repo/senyth/obj/Debug/net10.0/senyth.csproj.AssemblyReference.cache
 /Users/jr/Repo/senyth/obj/Debug/net10.0/rpswa.dswa.cache.json
 /Users/jr/Repo/senyth/obj/Debug/net10.0/senyth.GeneratedMSBuildEditorConfig.editorconfig
@@ -207,6 +197,6 @@
 /Users/jr/Repo/senyth/obj/Debug/net10.0/senyth.genruntimeconfig.cache
 /Users/jr/Repo/senyth/obj/Debug/net10.0/ref/senyth.dll
 /Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/12awk6ekze-{0}-xo0ylosowb-xo0ylosowb.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-rc2mg0dy4i-rc2mg0dy4i.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-zpqxtawwlm-zpqxtawwlm.gz
-/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-q5b58fqv07-q5b58fqv07.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/4i4hjzxqb2-{0}-fyjhbw3n5n-fyjhbw3n5n.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/3ql6qz9ivg-{0}-7p46o3yt6t-7p46o3yt6t.gz
+/Users/jr/Repo/senyth/obj/Debug/net10.0/compressed/yuegire37v-{0}-qyhilc7pw0-qyhilc7pw0.gz

@@ -72,10 +72,6 @@
               "target": "Package",
               "version": "[10.0.3, )"
             },
-            "Oracle.EntityFrameworkCore": {
-              "target": "Package",
-              "version": "[10.23.26301, )"
-            },
             "Swashbuckle.AspNetCore": {
               "target": "Package",
               "version": "[10.2.3, )"

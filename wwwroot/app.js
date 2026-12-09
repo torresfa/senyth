@@ -2,6 +2,7 @@ import { createPageNavigator } from './navigation.js';
 
 const resources = { Cliente: [], Servico: [], Os: [] };
 const labels = { Cliente: 'cliente', Servico: 'serviço', Os: 'ordem de serviço' };
+let osTab = 'cadastro';
 let accessToken = '';
 let dataLoaded = false;
 const { goTo } = createPageNavigator({ canAccess: page => page !== 'usuarios' || document.body.classList.contains('user-admin') });
@@ -87,6 +88,7 @@ const api = async (path, options = {}) => {
 
 function showLogin(message = '') {
   accessToken = '';
+  sessionStorage.removeItem('senyth-access-token');
   dataLoaded = false;
   Object.keys(resources).forEach(type => resources[type] = []);
   const update = () => {
@@ -126,14 +128,30 @@ function render() {
   document.querySelector('#order-count').textContent = ordens.length;
   document.querySelector('#cliente-total').textContent = `${clientes.length} total`;
   document.querySelector('#servico-total').textContent = `${servicos.length} total`;
-  document.querySelector('#os-total').textContent = `${ordens.length} total`;
+  const ordensAtivas = ordens.filter(ordem => ['Aberto', 'Pendente'].includes(ordem.status || 'Aberto'));
+  document.querySelector('#os-total').textContent = `${ordensAtivas.length} ativa${ordensAtivas.length === 1 ? '' : 's'}`;
   renderStatusChart(ordens);
   document.querySelector('#cliente-list').innerHTML = clientes.length ? clientes.map(c => `<article class="record"><div class="record-header"><strong>${escapeHtml(c.nome)}</strong><button class="edit" data-edit="Cliente" data-id="${c.id}">Editar</button></div><p>${escapeHtml(c.email)} · ${escapeHtml(c.celular)}</p><p>CPF: ${escapeHtml(c.cpf)}</p></article>`).join('') : empty('Nenhum cliente cadastrado.');
   document.querySelector('#servico-list').innerHTML = servicos.length ? servicos.map(s => `<article class="record"><div class="record-header"><strong>${escapeHtml(s.nome)}</strong><button class="edit" data-edit="Servico" data-id="${s.id}">Editar</button></div><p>${escapeHtml(s.descricao)}</p><p>Valor: ${formatMoney(s.valor)}</p></article>`).join('') : empty('Nenhum serviço cadastrado.');
-  const ordersHtml = ordens.length ? ordens.map(orderTemplate).join('') : empty('Nenhuma ordem cadastrada.');
+  const ordersHtml = ordensAtivas.length ? ordensAtivas.map(orderTemplate).join('') : empty('Nenhuma OS aberta ou pendente no momento.');
   document.querySelector('#os-list').innerHTML = ordersHtml;
   document.querySelector('#recent-orders').innerHTML = ordens.length ? `<div class="record-list">${ordens.slice(-5).reverse().map(orderTemplate).join('')}</div>` : empty('Ainda não há ordens de serviço.');
-  setOptions('#os-cliente', clientes, 'nome'); setServiceOptions(servicos); renderSelectedServices();
+  setOptions('#os-cliente', clientes, 'nome'); setOptions('#os-edit-cliente', clientes, 'nome'); setServiceOptions(servicos); renderSelectedServices(); setServiceOptions(servicos, 'edit'); renderSelectedServices('edit');
+}
+function setOsTab(tab) {
+  osTab = tab;
+  document.querySelectorAll('[data-os-tab]').forEach(button => {
+    const active = button.dataset.osTab === tab;
+    if (button.getAttribute('role') === 'tab') {
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    }
+  });
+  document.querySelector('#os-cadastro-panel').hidden = tab !== 'cadastro';
+  document.querySelector('#os-gerenciamento-panel').hidden = tab !== 'gerenciamento';
+  document.querySelector('#os-edicao-panel').hidden = tab !== 'edicao';
+  const editTab = document.querySelector('[data-os-tab="edicao"]');
+  if (editTab) editTab.hidden = tab !== 'edicao';
 }
 function renderStatusChart(ordens) {
   const status = [
@@ -167,27 +185,30 @@ function escapeHtml(value) { const div = document.createElement('div'); div.text
 function formatMoney(value) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(value); }
 function formatDateTime(value) { return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(value)); }
 function setOptions(selector, records, field) { const select = document.querySelector(selector), selected = select.value; select.innerHTML = `<option value="">Selecione uma opção</option>${records.map(r => `<option value="${r.id}">${escapeHtml(r[field])}</option>`).join('')}`; select.value = selected; }
-function setServiceOptions(records) {
-  const container = document.querySelector('#os-servico-options');
+function setServiceOptions(records, mode = '') {
+  const prefix = mode ? `-${mode}` : '';
+  const container = document.querySelector(`#os${prefix}-servico-options`);
   if (!container) return;
   const selected = new Set(Array.from(container.querySelectorAll('input:checked')).map(input => input.value));
   container.innerHTML = !records.length
     ? '<span class="field-hint">Cadastre um serviço antes de abrir uma OS.</span>'
     : records.map(servico => `<label class="service-option"><input type="checkbox" name="idsServicos" value="${servico.id}" ${selected.has(String(servico.id)) ? 'checked' : ''}><span class="service-option-text"><strong>${escapeHtml(servico.nome)}</strong><small>${formatMoney(servico.valor)}</small></span></label>`).join('');
-  updateServiceSummary();
+  updateServiceSummary(mode);
 }
-function updateServiceSummary() {
-  const count = document.querySelectorAll('#os-servico-options input:checked').length;
-  const summary = document.querySelector('#os-servico-summary');
+function updateServiceSummary(mode = '') {
+  const prefix = mode ? `-${mode}` : '';
+  const count = document.querySelectorAll(`#os${prefix}-servico-options input:checked`).length;
+  const summary = document.querySelector(`#os${prefix}-servico-summary`);
   if (summary) summary.textContent = count ? `${count} serviço${count === 1 ? '' : 's'} selecionado${count === 1 ? '' : 's'}.` : 'Nenhum serviço selecionado.';
 }
-function renderSelectedServices() {
-  const selected = Array.from(document.querySelectorAll('#os-servico-options input:checked')).map(input => Number(input.value));
+function renderSelectedServices(mode = '') {
+  const prefix = mode ? `-${mode}` : '';
+  const selected = Array.from(document.querySelectorAll(`#os${prefix}-servico-options input:checked`)).map(input => Number(input.value));
   const items = selected.map(id => resources.Servico.find(servico => servico.id === id)).filter(Boolean);
-  const container = document.querySelector('#os-servico-selected');
+  const container = document.querySelector(`#os${prefix}-servico-selected`);
   const total = items.reduce((sum, servico) => sum + Number(servico.valor || 0), 0);
   if (container) container.innerHTML = items.length ? items.map(servico => `<div class="selected-service" role="listitem"><span><strong>${escapeHtml(servico.nome)}</strong><small>${formatMoney(servico.valor)}</small></span><button class="remove-service" type="button" data-remove-service="${servico.id}" aria-label="Remover ${escapeHtml(servico.nome)}">×</button></div>`).join('') : '<span class="field-hint">Os serviços selecionados aparecerão aqui.</span>';
-  const totalElement = document.querySelector('#os-servico-total strong');
+  const totalElement = document.querySelector(`#os${prefix}-servico-total strong`);
   if (totalElement) totalElement.textContent = formatMoney(total);
 }
 
@@ -231,8 +252,8 @@ async function load() {
   }
 }
 async function loadUsuarios() { const usuarios = await api('Usuarios'); document.querySelector('#usuario-total').textContent = `${usuarios.length} total`; document.querySelector('#usuario-list').innerHTML = usuarios.map(usuario => `<article class="record user-row"><div><strong>${escapeHtml(usuario.email)}</strong><p>Nível atual: ${usuario.nivel}</p></div><label class="role-control">Permissão<select data-user-level="${usuario.id}"><option value="1" ${usuario.nivel === 1 ? 'selected' : ''}>1 · Usuário</option><option value="2" ${usuario.nivel === 2 ? 'selected' : ''}>2 · Admin</option></select></label></article>`).join(''); }
-function resetForm(form) { form.reset(); form.id.value = ''; if (form.dataset.resource === 'Os') { const preview = document.querySelector('#image-preview'); if (preview) preview.innerHTML = ''; document.querySelectorAll('#os-servico-options input').forEach(input => { input.checked = false; }); const statusField = document.querySelector('#os-status-field'); if (statusField) statusField.hidden = true; setServiceOptions(resources.Servico); renderSelectedServices(); } const type = form.dataset.resource; document.querySelector(`#${type.toLowerCase()}-form-title`)?.replaceChildren(document.createTextNode(type === 'Os' ? 'Nova ordem' : `Novo ${labels[type]}`)); form.querySelector('.cancel-edit').hidden = true; }
-async function edit(type, id, trigger) { const item = resources[type].find(x => x.id === Number(id)); const form = document.querySelector(`form[data-resource="${type}"]`); Object.entries(item).forEach(([key, value]) => { if (form.elements[key] && !Array.isArray(value)) form.elements[key].value = value; }); if (type === 'Os') { setServiceOptions(resources.Servico); const ids = item.idsServicos?.length ? item.idsServicos : [item.idServico]; document.querySelectorAll('#os-servico-options input').forEach(input => { input.checked = ids.includes(Number(input.value)); }); updateServiceSummary(); renderSelectedServices(); const statusField = document.querySelector('#os-status-field'); if (statusField) statusField.hidden = false; } document.querySelector(`#${type.toLowerCase()}-form-title`).textContent = `Editar ${labels[type]}`; form.querySelector('.cancel-edit').hidden = false; await goTo(type === 'Os' ? 'ordens' : type.toLowerCase() + 's', { trigger }); form.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block:'start' }); }
+function resetForm(form) { form.reset(); form.id.value = ''; if (form.dataset.resource === 'Os') { const mode = form.dataset.osMode === 'edicao' ? 'edit' : ''; const preview = document.querySelector(`#os${mode ? `-${mode}` : ''}-image-preview`); if (preview) preview.innerHTML = ''; document.querySelectorAll(`#os${mode ? `-${mode}` : ''}-servico-options input`).forEach(input => { input.checked = false; }); setServiceOptions(resources.Servico, mode); renderSelectedServices(mode); setOsTab(mode ? 'gerenciamento' : 'cadastro'); } const type = form.dataset.resource; const title = form.querySelector('h2'); if (title && type === 'Os' && form.dataset.osMode === 'edicao') title.textContent = 'Editar ordem'; else document.querySelector(`#${type.toLowerCase()}-form-title`)?.replaceChildren(document.createTextNode(type === 'Os' ? 'Nova ordem' : `Novo ${labels[type]}`)); form.querySelector('.cancel-edit').hidden = form.dataset.osMode !== 'edicao'; }
+async function edit(type, id, trigger) { const item = resources[type].find(x => x.id === Number(id)); const form = type === 'Os' ? document.querySelector('#os-edit-form') : document.querySelector(`form[data-resource="${type}"]`); Object.entries(item).forEach(([key, value]) => { if (form.elements[key] && !Array.isArray(value)) form.elements[key].value = value; }); if (type === 'Os') { setOsTab('edicao'); setServiceOptions(resources.Servico, 'edit'); const ids = item.idsServicos?.length ? item.idsServicos : [item.idServico]; document.querySelectorAll('#os-edit-servico-options input').forEach(input => { input.checked = ids.includes(Number(input.value)); }); updateServiceSummary('edit'); renderSelectedServices('edit'); } document.querySelector('#os-edit-form-title').textContent = `Editar ${labels[type]}`; form.querySelector('.cancel-edit').hidden = false; await goTo('ordens', { trigger }); form.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block:'start' }); }
 
 const temaSalvo = localStorage.getItem('senyth-theme');
 setTheme(temaSalvo || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
@@ -243,6 +264,7 @@ document.querySelector('#theme-toggle').addEventListener('click', () => {
 });
 document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', event => { event.preventDefault(); void goTo(link.dataset.page); }));
 document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => { void goTo(button.dataset.go, { trigger: button }); }));
+document.querySelectorAll('[data-os-tab]').forEach(button => button.addEventListener('click', () => setOsTab(button.dataset.osTab)));
 document.querySelector('.topbar .brand').addEventListener('click', event => { event.preventDefault(); void goTo('inicio'); });
 document.addEventListener('click', event => { const button = event.target.closest('[data-edit]'); if (button) void edit(button.dataset.edit, button.dataset.id, button); });
 document.addEventListener('click', async event => {
@@ -275,9 +297,10 @@ document.querySelectorAll('form[data-resource]').forEach(form => form.addEventLi
   const type = form.dataset.resource;
   const data = Object.fromEntries(new FormData(form));
   const id = data.id;
+  const mode = form.dataset.osMode === 'edicao' ? 'edit' : '';
   const imagens = type === 'Os' ? Array.from(form.imagens.files) : [];
   delete data.id; delete data.imagens;
-  if (type === 'Os') { data.idsServicos = Array.from(form.querySelectorAll('#os-servico-options input:checked')).map(input => Number(input.value)); if (!data.idsServicos.length) return toast('Selecione pelo menos um serviço para a OS.', true); data.idServico = data.idsServicos[0]; }
+  if (type === 'Os') { data.idsServicos = Array.from(form.querySelectorAll(`#os${mode ? `-${mode}` : ''}-servico-options input:checked`)).map(input => Number(input.value)); if (!data.idsServicos.length) return toast('Selecione pelo menos um serviço para a OS.', true); data.idServico = data.idsServicos[0]; if (!mode) data.status = 'Aberto'; }
   Object.keys(data).forEach(key => { if (['valor', 'prazo', 'idCliente', 'idServico'].includes(key)) data[key] = Number(data[key]); });
   const ordemExistente = resources.Os.find(os => os.id === Number(id));
   if (imagens.length + (ordemExistente?.imagens?.length || 0) > 5) return toast('Cada ordem de serviço permite no máximo 5 imagens.', true);
@@ -298,9 +321,10 @@ document.querySelectorAll('form[data-resource]').forEach(form => form.addEventLi
   } catch (error) { toast(error.message, true); }
 }));
 document.querySelectorAll('.cancel-edit').forEach(button => button.addEventListener('click', () => resetForm(button.closest('form'))));
-document.querySelector('#os-imagens').addEventListener('change', event => { const imagens = Array.from(event.target.files); if (imagens.length > 5) { toast('Selecione no máximo 5 imagens.', true); event.target.value = ''; return; } document.querySelector('#image-preview').innerHTML = imagens.map(imagem => `<img src="${URL.createObjectURL(imagem)}" alt="Prévia da imagem selecionada" />`).join(''); });
+document.querySelectorAll('#os-imagens, #os-edit-imagens').forEach(input => input.addEventListener('change', event => { const imagens = Array.from(event.target.files); if (imagens.length > 5) { toast('Selecione no máximo 5 imagens.', true); event.target.value = ''; return; } const preview = document.querySelector(`#${event.target.id === 'os-edit-imagens' ? 'os-edit-' : ''}image-preview`); preview.innerHTML = imagens.map(imagem => `<img src="${URL.createObjectURL(imagem)}" alt="Prévia da imagem selecionada" />`).join(''); }));
 document.querySelector('#os-servico-options')?.addEventListener('change', () => { updateServiceSummary(); renderSelectedServices(); });
-document.addEventListener('click', event => { const button = event.target.closest('[data-remove-service]'); if (!button) return; const input = document.querySelector(`#os-servico-options input[value="${button.dataset.removeService}"]`); if (input) input.checked = false; updateServiceSummary(); renderSelectedServices(); });
+document.querySelector('#os-edit-servico-options')?.addEventListener('change', () => { updateServiceSummary('edit'); renderSelectedServices('edit'); });
+document.addEventListener('click', event => { const button = event.target.closest('[data-remove-service]'); if (!button) return; const mode = button.closest('.os-form-panel')?.querySelector('[id$="-servico-options"]')?.id.includes('edit') ? 'edit' : ''; const input = document.querySelector(`#os${mode ? `-${mode}` : ''}-servico-options input[value="${button.dataset.removeService}"]`); if (input) input.checked = false; updateServiceSummary(mode); renderSelectedServices(mode); });
 document.querySelector('#login-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -311,6 +335,7 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
     if (!response.ok) throw new Error((await response.text()) || 'Não foi possível entrar.');
     const user = await response.json();
     accessToken = user.token;
+    sessionStorage.setItem('senyth-access-token', accessToken);
     showPanel(user);
   } catch (error) {
     showLogin(error.message.replace(/^"|"$/g, ''));
@@ -341,7 +366,9 @@ document.querySelector('#logout-button').addEventListener('click', async () => {
   try { await api('Auth/logout', { method: 'POST' }); } finally { showLogin(); }
 });
 (async () => {
-  try {
-    return showLogin();
-  } catch { showLogin(); }
+  const savedToken = sessionStorage.getItem('senyth-access-token');
+  if (!savedToken) return showLogin();
+  accessToken = savedToken;
+  try { showPanel(await api('Auth/me')); }
+  catch { showLogin(); }
 })();

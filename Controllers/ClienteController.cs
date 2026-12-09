@@ -55,7 +55,10 @@ namespace senyth.Controllers
                 return NotFound("Cliente não encontrado");
             }
             
-            _appDbContext.Entry(ClienteExistente).CurrentValues.SetValues(clienteAtualizado);
+            ClienteExistente.Nome = clienteAtualizado.Nome;
+            ClienteExistente.Cpf = clienteAtualizado.Cpf;
+            ClienteExistente.Email = clienteAtualizado.Email;
+            ClienteExistente.Celular = clienteAtualizado.Celular;
             await _appDbContext.SaveChangesAsync();
             return StatusCode(201, ClienteExistente);
         }

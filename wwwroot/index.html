@@ -6,7 +6,7 @@
   <link rel="icon" type="image/png" sizes="1254x1254" href="/LogoSenyth-icon.png" />
   <link rel="apple-touch-icon" href="/LogoSenyth-icon.png" />
   <title>Senyth | Gestão de serviços</title>
-  <link rel="stylesheet" href="/styles.css?v=multi-servicos-ui-20260919" />
+  <link rel="stylesheet" href="/styles.css?v=os-tabs-20260919" />
 </head>
 <body class="loading-auth">
   <a class="skip-link" href="#inicio">Pular para o conteúdo principal</a>
@@ -48,11 +48,11 @@
 
   <main class="container">
     <section class="page active" id="inicio">
-      <div class="heading"><div><p class="eyebrow">VISÃO GERAL</p><h1>Olá! Veja como está sua operação.</h1><p>Um resumo rápido para você decidir o próximo passo.</p></div><button class="button primary" data-go="ordens">Nova ordem</button></div>
+      <div class="heading overview-heading"><div><p class="eyebrow">PAINEL OPERACIONAL</p><h1>Visão geral</h1><p>Acompanhe os principais indicadores e avance para o próximo atendimento.</p></div><div class="overview-actions"><span class="live-indicator"><span aria-hidden="true"></span>Dados atualizados</span><button class="button primary" data-go="ordens">Nova ordem</button></div></div>
       <div class="cards">
-        <article class="metric"><span>Clientes cadastrados</span><strong id="client-count">—</strong></article>
-        <article class="metric"><span>Serviços disponíveis</span><strong id="service-count">—</strong></article>
-        <article class="metric"><span>Ordens registradas</span><strong id="order-count">—</strong></article>
+        <article class="metric"><span>Clientes cadastrados</span><strong id="client-count">—</strong><small>Base ativa</small></article>
+        <article class="metric"><span>Serviços disponíveis</span><strong id="service-count">—</strong><small>Catálogo publicado</small></article>
+        <article class="metric metric-primary"><span>Ordens registradas</span><strong id="order-count">—</strong><small>Todos os status</small></article>
       </div>
       <section class="category-section" aria-labelledby="categories-title">
         <div class="panel-title"><div><p class="eyebrow">ACESSO RÁPIDO</p><h2 id="categories-title">Categorias</h2></div><span class="section-note">Gerencie cada etapa da operação</span></div>
@@ -62,11 +62,13 @@
           <button class="category-card" type="button" data-go="ordens"><span class="category-index">03</span><span><strong>Ordens de serviço</strong><small>Acompanhamento dos atendimentos</small></span><span class="category-arrow" aria-hidden="true">→</span></button>
         </div>
       </section>
+      <div class="overview-grid">
       <section class="panel status-chart-panel" aria-labelledby="status-chart-title">
         <div class="panel-title"><div><p class="eyebrow">ACOMPANHAMENTO</p><h2 id="status-chart-title">Ordens por status</h2></div><span id="status-chart-total" class="badge"></span></div>
         <div id="status-chart" class="status-chart" role="img" aria-label="Gráfico com a quantidade de ordens por status"></div>
       </section>
       <section class="panel"><div class="panel-title"><h2>Últimas ordens de serviço</h2><button class="text-button" data-go="ordens">Ver todas</button></div><div id="recent-orders" class="empty">Carregando dados…</div></section>
+      </div>
     </section>
 
     <section class="page" id="clientes">
@@ -104,9 +106,14 @@
 
     <section class="page" id="ordens">
       <div class="heading"><div><p class="eyebrow">ATENDIMENTO</p><h1>Ordens de serviço</h1><p>Registre e acompanhe os atendimentos.</p></div></div>
-      <div class="two-columns">
-        <section class="panel form-panel"><h2 id="os-form-title">Nova ordem</h2>
-          <form id="os-form" data-resource="Os">
+      <div class="os-tabs" role="tablist" aria-label="Fluxo de ordens de serviço">
+        <button class="os-tab active" type="button" role="tab" aria-selected="true" aria-controls="os-cadastro-panel" data-os-tab="cadastro">Nova OS</button>
+        <button class="os-tab" type="button" role="tab" aria-selected="false" aria-controls="os-gerenciamento-panel" data-os-tab="gerenciamento">Gerenciar OS</button>
+        <button class="os-tab" type="button" role="tab" aria-selected="false" aria-controls="os-edicao-panel" data-os-tab="edicao" hidden>Editar OS</button>
+      </div>
+      <div id="os-cadastro-panel" class="os-tab-panel" role="tabpanel">
+        <section class="panel form-panel os-form-panel"><h2 id="os-form-title">Nova ordem</h2>
+          <form id="os-form" data-resource="Os" data-os-mode="cadastro">
             <input type="hidden" name="id" />
             <label>Cliente<select name="idCliente" id="os-cliente" required><option value="">Selecione um cliente</option></select></label>
             <fieldset class="service-picker" aria-describedby="os-servico-hint os-servico-summary">
@@ -117,7 +124,6 @@
               <div id="os-servico-selected" class="selected-services" role="list" aria-label="Serviços selecionados"></div>
               <div id="os-servico-total" class="service-total" aria-live="polite">Total dos serviços <strong>R$ 0</strong></div>
             </fieldset>
-            <label id="os-status-field" hidden>Status<select name="status" required><option value="Aberto">Aberto</option><option value="Pendente">Pendente</option><option value="Concluído">Concluído</option></select><span class="field-hint">Ao concluir, o sistema registra usuário/data e envia o relatório ao e-mail do cliente.</span></label>
             <label>Prazo (dias)<input name="prazo" type="number" min="0" required placeholder="Ex.: 7" /></label>
             <label>Relato<textarea name="relato" required placeholder="Descreva a necessidade do cliente"></textarea></label>
             <label>Fotos da condição atual <span class="field-hint">Até 5 imagens · JPG, PNG ou WEBP</span><input name="imagens" id="os-imagens" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
@@ -125,7 +131,22 @@
             <div class="actions"><button class="button primary" type="submit">Salvar ordem</button><button class="button ghost cancel-edit" type="button" hidden>Cancelar</button></div>
           </form>
         </section>
-        <section class="panel list-panel"><div class="panel-title"><h2>Ordens registradas</h2><span id="os-total" class="badge"></span></div><div id="os-list" class="record-list"></div></section>
+      </div>
+      <div id="os-gerenciamento-panel" class="os-tab-panel" role="tabpanel" hidden>
+        <section class="panel list-panel"><div class="panel-title"><div><p class="eyebrow">ACOMPANHAMENTO</p><h2>OS abertas e pendentes</h2></div><span id="os-total" class="badge"></span></div><p class="field-hint os-management-hint">Atualize o status de cada ordem para acompanhar o trabalho em andamento.</p><div id="os-list" class="record-list"></div></section>
+      </div>
+      <div id="os-edicao-panel" class="os-tab-panel" role="tabpanel" hidden>
+        <section class="panel form-panel os-form-panel"><div class="panel-title"><div><p class="eyebrow">EDIÇÃO</p><h2 id="os-edit-form-title">Editar ordem</h2></div><span class="badge">OS selecionada</span></div>
+          <form id="os-edit-form" data-resource="Os" data-os-mode="edicao">
+            <input type="hidden" name="id" />
+            <label>Cliente<select name="idCliente" id="os-edit-cliente" required><option value="">Selecione um cliente</option></select></label>
+            <fieldset class="service-picker" aria-describedby="os-edit-servico-hint os-edit-servico-summary"><legend>Serviços</legend><span id="os-edit-servico-hint" class="field-hint">Atualize os serviços desta ordem.</span><div id="os-edit-servico-options" class="service-options" role="group" aria-label="Serviços disponíveis para edição"></div><div class="selected-services-heading"><strong>Selecionados</strong><span id="os-edit-servico-summary" class="field-hint" aria-live="polite">Nenhum serviço selecionado.</span></div><div id="os-edit-servico-selected" class="selected-services" role="list" aria-label="Serviços selecionados para edição"></div><div id="os-edit-servico-total" class="service-total" aria-live="polite">Total dos serviços <strong>R$ 0</strong></div></fieldset>
+            <label id="os-edit-status-field">Status<select name="status" required><option value="Aberto">Aberto</option><option value="Pendente">Pendente</option><option value="Concluído">Concluído</option></select><span class="field-hint">Ao concluir, o sistema registra usuário/data e envia o relatório ao e-mail do cliente.</span></label>
+            <label>Prazo (dias)<input name="prazo" type="number" min="0" required /></label><label>Relato<textarea name="relato" required></textarea></label>
+            <label>Adicionar fotos <span class="field-hint">Até 5 imagens no total · JPG, PNG ou WEBP</span><input name="imagens" id="os-edit-imagens" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label><div class="image-preview" id="os-edit-image-preview"></div>
+            <div class="actions"><button class="button primary" type="submit">Salvar alterações</button><button class="button ghost cancel-edit" type="button">Cancelar</button></div>
+          </form>
+        </section>
       </div>
     </section>
 
@@ -136,6 +157,6 @@
   </main>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js?v=multi-servicos-no-search-20260919"></script>
+  <script type="module" src="/app.js?v=os-tabs-20260919"></script>
 </body>
 </html>
